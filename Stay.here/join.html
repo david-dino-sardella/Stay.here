@@ -1,0 +1,46 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flipper Club</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><style>
+:root{--p:#6b2fb3;--l:#f3e8ff;--o:#ff8a1f;--y:#ffd23f;--k:#ff4fa3}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--l);color:#2b1450}
+main{max-width:430px;margin:0 auto;padding:20px}
+h1{font-size:30px;margin:8px 0;color:var(--p)}h1 span{color:var(--o)}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 18px #6b2fb322;margin:14px 0}
+label{display:block;font-size:13px;margin:12px 0 4px;font-weight:600}
+input{width:100%;padding:12px;border:2px solid #e2d0f7;border-radius:12px;font-size:16px}
+button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:14px;background:var(--p);color:#fff;font-size:17px;font-weight:700}
+button.o{background:var(--o)}button.k{background:var(--k)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:400}.chk input{width:auto;margin-top:3px}
+.stars{display:flex;gap:8px;justify-content:center;margin:12px 0}.s{width:44px;height:44px;border-radius:50%;background:#e8dbf7;display:grid;place-items:center;font-size:22px}.s.on{background:var(--y)}
+.msg{padding:10px;border-radius:12px;background:#fff3cd;margin-top:10px;font-size:14px}.err{background:#ffd9e8}
+#qr{display:grid;place-items:center;margin:10px}small{color:#6d5a8a}
+</style></head><body><main>
+<small>KIDS PLANET · FLIPPER</small><h1>Únete al <span>Flipper Club</span> ☀️</h1><p>Una tarjeta, muchos momentos felices. 5 visitas = entrada gratis.</p>
+<form id="f" class="card" novalidate>
+<label>Tu nombre</label><input id="pn" maxlength="100">
+<label>Email o teléfono</label><input id="ct">
+<label>Nombre del niño/a</label><input id="cn" maxlength="60">
+<label>Cumpleaños del niño/a</label><input id="bd" type="date">
+<label class="chk"><input id="tc" type="checkbox"> Soy madre/padre o tutor y acepto los términos y la política de privacidad.</label>
+<label class="chk"><input id="mk" type="checkbox"> Quiero recibir ofertas y regalos de cumpleaños (opcional, 1-2 al mes).</label>
+<button class="o">Unirme al Flipper Club</button><div id="m"></div></form>
+<div id="ok" class="card" hidden><h1 id="hi"></h1><p>Enseña este código en recepción en cada visita.</p><div id="qr"></div>
+<div class="stars" id="st"></div><small>Guarda una captura. El pase para Apple/Google Wallet llegará pronto.</small></div>
+<script>
+const API="https://mdsxorazbcqgimrxoqjc.supabase.co/functions/v1";
+const now=new Date(),min=new Date(now.getFullYear()-16,now.getMonth(),now.getDate()).toISOString().slice(0,10),max=now.toISOString().slice(0,10);
+bd.min=min;bd.max=max;
+const show=t=>{m.textContent=t;m.className="msg err"};
+f.onsubmit=async e=>{e.preventDefault();const er=[];
+if(pn.value.trim().length<2)er.push("Escribe tu nombre.");
+const c=ct.value.trim();if(!(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)||/^\+?[0-9 ()-]{7,20}$/.test(c)))er.push("El email o teléfono no es válido.");
+if(cn.value.trim().length<1)er.push("Escribe el nombre del niño/a.");
+if(!bd.value)er.push("Elige el cumpleaños del niño/a.");else if(bd.value>max)er.push("El cumpleaños no puede ser en el futuro.");else if(bd.value<min)er.push("El niño/a debe tener menos de 16 años.");
+if(!tc.checked)er.push("Debes aceptar los términos y la política de privacidad.");
+if(er.length){show(er.join(" "));return}
+m.textContent="Un momento…";m.className="msg";let r;
+try{r=await fetch(API+"/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({parent_name:pn.value,contact:ct.value,child_name:cn.value,child_birthday:bd.value,accepted_terms:tc.checked,marketing_consent:mk.checked})})}catch(x){show("Sin conexión con el servidor. Revisa internet e inténtalo otra vez.");return}
+const d=await r.json().catch(()=>({}));if(!r.ok){show(r.status==400?"Algún dato no es válido. Revísalos e inténtalo de nuevo.":"Error del servidor ("+r.status+"). Inténtalo en unos minutos.");return}
+f.hidden=true;ok.hidden=false;hi.textContent="¡Bienvenido/a, "+d.first_name+"!";
+const q=qrcode(0,"M");q.addData(d.child_id);q.make();qr.innerHTML=q.createSvgTag(6);
+st.innerHTML=[1,2,3,4,5].map(()=>'<div class="s">⭐</div>').join("");localStorage.setItem("flipper_child",d.child_id)};
+</script></main></body></html>

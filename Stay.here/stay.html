@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stay</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{--p:#6b2fb3;--s:#ff8a1f;--a:#ffd23f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:color-mix(in srgb,var(--p) 10%,white);color:#2b1450}
+main{max-width:430px;margin:0 auto;padding:20px}h1{font-size:28px;margin:8px 0;color:var(--p)}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 18px #0002;margin:14px 0}
+label{display:block;font-size:13px;margin:12px 0 4px;font-weight:600}
+input{width:100%;padding:12px;border:2px solid #ddd;border-radius:12px;font-size:16px}
+button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:14px;background:var(--s);color:#fff;font-size:17px;font-weight:700}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:400}.chk input{width:auto;margin-top:3px}
+.stars{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}.s{width:44px;height:44px;border-radius:50%;background:#eee;display:grid;place-items:center;font-size:22px;filter:grayscale(1);opacity:.5}.s.on{background:var(--a);filter:none;opacity:1}
+.msg{padding:10px;border-radius:12px;background:#fff3cd;margin-top:10px;font-size:14px}.err{background:#ffd9e8}
+#qr{display:grid;place-items:center;margin:10px}small{color:#6d5a8a}img.logo{max-height:48px}
+.big{font-size:20px;font-weight:700;text-align:center}
+</style></head><body><main id="app"><p>…</p></main>
+<script>
+const API="https://mdsxorazbcqgimrxoqjc.supabase.co/functions/v1";
+const T={
+es:{join:"Únete",name:"Tu nombre",contact:"Email o teléfono",holder:"Nombre del niño/a",holder1:"Tu nombre en la tarjeta",bd:"Cumpleaños",terms:"Acepto los términos y la política de privacidad.",mk:"Quiero recibir ofertas y regalos (opcional).",go:"Crear mi tarjeta",wait:"Un momento…",
+ ok:"Visita registrada ✅",again:"Ya has registrado una visita hoy",unlocked:"🎉 ¡Premio desbloqueado!",show:"Enseña este código en recepción.",visits:"visitas",reward:"Premio",
+ e_parent:"Escribe tu nombre.",e_contact:"El email o teléfono no es válido.",e_holder:"Escribe el nombre.",e_bd:"El cumpleaños no es válido.",e_terms:"Debes aceptar los términos.",e_net:"Sin conexión con el servidor.",e_srv:"Error del servidor. Inténtalo más tarde.",e_tag:"Este código no es válido o está desactivado.",e_nf:"No encontramos tu tarjeta.",e_biz:"Empresa no encontrada."},
+en:{join:"Join",name:"Your name",contact:"Email or phone",holder:"Child's name",holder1:"Name on the card",bd:"Birthday",terms:"I accept the terms and privacy policy.",mk:"I'd like offers and gifts (optional).",go:"Create my card",wait:"One moment…",
+ ok:"Visit recorded ✅",again:"You already checked in today",unlocked:"🎉 Reward unlocked!",show:"Show this code at the counter.",visits:"visits",reward:"Reward",
+ e_parent:"Enter your name.",e_contact:"Email or phone is not valid.",e_holder:"Enter the name.",e_bd:"Birthday is not valid.",e_terms:"You must accept the terms.",e_net:"No connection to the server.",e_srv:"Server error. Try again later.",e_tag:"This code is invalid or disabled.",e_nf:"We couldn't find your card.",e_biz:"Business not found."}};
+const q=new URLSearchParams(location.search),slug=q.get("b")||"",tag=q.get("t"),sec=q.get("s");
+const app=document.getElementById("app");let L=T.es,cfg=null;
+const el=(h)=>{app.innerHTML=h};const $=id=>document.getElementById(id);
+const store=()=>JSON.parse(localStorage.getItem("stay_cards")||"{}");
+const save=(c)=>{const s=store();s[slug]=c;localStorage.setItem("stay_cards",JSON.stringify(s))};
+function theme(b){const r=document.documentElement.style;r.setProperty("--p",b.primary_color||"#6b2fb3");r.setProperty("--s",b.secondary_color||"#ff8a1f");r.setProperty("--a",b.accent_color||"#ffd23f")}
+const head=()=>(cfg.branding.logo_url?'<img class="logo" src="'+cfg.branding.logo_url.replace(/"/g,"")+'">':"")+'<small>'+esc(cfg.business.name)+' · stay.here</small>';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stars=(n,g)=>'<div class="stars">'+[...Array(g)].map((_,i)=>'<div class="s '+(i<n?'on':'')+'">'+esc(cfg.branding.stamp_icon==="star"||!cfg.branding.stamp_icon?"⭐":cfg.branding.stamp_icon)+'</div>').join("")+'</div>';
+function qrFor(id){const c=qrcode(0,"M");c.addData(id);c.make();return c.createSvgTag(6)}
+function cardView(d,msg,err){const rw=(d.rewards||[]).map(r=>'<div class="big">🎁 '+esc(r.reward_name||L.reward)+'</div>').join("");
+ el(head()+'<h1>'+esc(d.holder_name)+'</h1><div class="card">'+(msg?'<div class="msg '+(err?'err':'')+'">'+msg+'</div>':'')+stars(d.visits,d.goal)+'<p class="big">'+d.visits+' / '+d.goal+' '+L.visits+'</p>'+rw+'<div id="qr">'+qrFor(d.card_id)+'</div><small>'+L.show+'</small></div>')}
+async function visit(card){let r;try{r=await fetch(API+"/visit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tag,secret:sec,card_id:card.card_id})})}catch(e){return cardView({...card,visits:0,goal:cfg.program.visits_required},L.e_net,1)}
+ const d=await r.json().catch(()=>({}));d.card_id=card.card_id;
+ if(r.status==200)return cardView(d,(d.reward_unlocked?L.unlocked+"<br>":"")+L.ok+"<br><small>"+new Date(d.visited_at).toLocaleString()+"</small>");
+ if(r.status==409)return cardView(d,L.again,1);
+ cardView({...card,visits:0,goal:cfg.program.visits_required,rewards:[]},r.status==404?L.e_nf:r.status==403?L.e_tag:L.e_srv,1)}
+function form(){const f=cfg.branding.join_fields||{},bd=f.holder_birthday===true,child=f.holder_label==="child";
+ const nowY=new Date().getFullYear(),maxAge=f.max_age||120,min=(nowY-maxAge+1)+"-01-01",max=new Date().toISOString().slice(0,10);
+ el(head()+'<h1>'+esc((cfg.branding.texts||{}).title||cfg.program.name)+'</h1><p>'+esc(cfg.program.visits_required)+' '+L.visits+' = '+esc(cfg.program.reward_name)+'</p><form id="f" class="card" novalidate><label>'+L.name+'</label><input id="pn" maxlength="100"><label>'+L.contact+'</label><input id="ct">'+
+ '<label>'+(child?L.holder:L.holder1)+'</label><input id="hn" maxlength="60">'+(bd?'<label>'+L.bd+'</label><input id="hb" type="date" min="'+min+'" max="'+max+'">':'')+
+ '<label class="chk"><input id="tc" type="checkbox"> '+L.terms+'</label><label class="chk"><input id="mk" type="checkbox"> '+L.mk+'</label><button>'+L.go+'</button><div id="m"></div></form>');
+ $("f").onsubmit=async e=>{e.preventDefault();const er=[],c=$("ct").value.trim();
+  if($("pn").value.trim().length<2)er.push(L.e_parent);
+  if(!(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)||/^\+?[0-9 ()-]{7,20}$/.test(c)))er.push(L.e_contact);
+  if(!$("hn").value.trim())er.push(L.e_holder);
+  if(bd&&!$("hb").value)er.push(L.e_bd);
+  if(!$("tc").checked)er.push(L.e_terms);
+  const m=$("m");if(er.length){m.className="msg err";m.textContent=er.join(" ");return}
+  m.className="msg";m.textContent=L.wait;let r;
+  try{r=await fetch(API+"/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({business:slug,parent_name:$("pn").value,contact:c,holder_name:$("hn").value,holder_birthday:bd?$("hb").value:undefined,accepted_terms:$("tc").checked,marketing_consent:$("mk").checked})})}catch(x){m.className="msg err";m.textContent=L.e_net;return}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){m.className="msg err";const map={parent_name:L.e_parent,contact:L.e_contact,holder_name:L.e_holder,holder_birthday:L.e_bd,accepted_terms:L.e_terms};m.textContent=r.status==400&&d.fields?d.fields.map(x=>map[x]).join(" "):L.e_srv;return}
+  save({card_id:d.card_id,holder_name:d.holder_name});
+  if(tag&&sec)visit({card_id:d.card_id,holder_name:d.holder_name});else cardView({card_id:d.card_id,holder_name:d.holder_name,visits:0,goal:d.goal,rewards:[]})}}
+(async()=>{if(!slug){el("<h1>stay.here</h1><p>Falta el parámetro ?b=</p>");return}
+ let r;try{r=await fetch(API+"/join?b="+encodeURIComponent(slug))}catch(e){el('<div class="msg err">'+L.e_net+'</div>');return}
+ if(!r.ok){el('<div class="msg err">'+L.e_biz+'</div>');return}
+ cfg=await r.json();L=T[cfg.business.locale]||T.es;theme(cfg.branding);document.title=cfg.business.name;
+ const c=store()[slug];
+ if(c&&tag&&sec)visit(c);
+ else if(c)cardView({...c,visits:0,goal:cfg.program.visits_required,rewards:[]},null);
+ else form()})();
+</script></body></html>

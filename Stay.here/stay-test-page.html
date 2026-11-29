@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay backend test</title>
+<style>
+  :root { --ink:#141414; --bg:#faf8f5; --card:#fff; --line:#e7e2da; --ok:#1a7f4b; --bad:#b3261e; --warn:#9a6700; --accent:#4b3fe0; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 24px; max-width: 920px; margin-inline: auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  p.sub { margin: 0 0 20px; color: #666; font-size: 14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+  input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; background: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
+  button:hover { border-color: #bbb; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #log { background: #111; color: #e8e8e8; border-radius: 12px; padding: 14px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; min-height: 160px; max-height: 520px; overflow: auto; }
+  .ok { color: #6ee7a0; } .bad { color: #ff8a80; } .warn { color: #ffd479; } .dim { color: #999; }
+  .note { font-size: 12.5px; color: #666; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Stay backend test</h1>
+<p class="sub">Tests the live Edge Functions for one business. It creates real test data in your database.</p>
+
+<section>
+  <h2>Settings</h2>
+  <div class="grid">
+    <div><label>Functions URL</label><input id="base" value="https://mdsxorazbcqgimrxoqjc.supabase.co/functions/v1"></div>
+    <div><label>Business slug</label><input id="slug" value="kids-planet-flipper"></div>
+    <div><label>Tag id</label><input id="tag" value="4a70bbfb-b80c-4ad0-afe5-4871b0e30e93"></div>
+    <div><label>Tag secret (from the tags table, token_secret)</label><input id="secret" type="password" autocomplete="off"></div>
+    <div><label>Staff PIN</label><input id="pin" type="password" autocomplete="off" inputmode="numeric"></div>
+    <div><label>Existing card id (for tap test)</label><input id="card" value="0e355729-a474-48a8-b46e-d697487c33c3"></div>
+  </div>
+  <h2 style="margin-top:16px">Test customer</h2>
+  <div class="grid">
+    <div><label>Parent name</label><input id="parent" value="Test Parent"></div>
+    <div><label>Contact (email or phone)</label><input id="contact" value="stay-test@example.com"></div>
+    <div><label>Child name</label><input id="holder" value="Test Child"></div>
+    <div><label>Child birthday</label><input id="bday" type="date" value="2020-06-15"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Run</h2>
+  <div class="row"><button class="primary" onclick="runAll()">Run all checks</button><button onclick="clearLog()">Clear log</button></div>
+  <h2 style="margin-top:16px">Or one step at a time</h2>
+  <div class="row">
+    <button onclick="stepConfig()">1. Join config</button>
+    <button onclick="stepJoin()">2. Join</button>
+    <button onclick="stepTap()">3. Tap</button>
+    <button onclick="stepStatus()">4. Status</button>
+    <button onclick="stepLogin()">5. Staff login</button>
+    <button onclick="stepLookup()">6. Staff lookup</button>
+    <button onclick="stepStaffVisit()">7. Staff visit</button>
+    <button onclick="stepRedeem()">8. Redeem</button>
+  </div>
+  <div class="row">
+    <button onclick="stepWrongPin()">Wrong PIN (expect 401)</button>
+    <button onclick="stepBadSecret()">Wrong tag secret (expect 403)</button>
+  </div>
+  <p class="note">Daily limit for Flipper is 1 visit. A second tap or staff visit on the same day should return 409, which counts as a pass. Redeem only works once a reward exists (after 5 visits).</p>
+</section>
+
+<section>
+  <h2>Log</h2>
+  <div id="log"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const st = { token: null, cardId: null, rewardId: null };
+
+function clearLog() { $('log').innerHTML = ''; }
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function line(html) { const l = $('log'); l.innerHTML += html + '\n'; l.scrollTop = l.scrollHeight; }
+
+async function call(fn, method, body, query) {
+  const url = $('base').value.replace(/\/$/, '') + '/' + fn + (query || '');
+  const opt = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opt.body = JSON.stringify(body);
+  try {
+    const r = await fetch(url, opt);
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    return { status: r.status, json: j };
+  } catch (e) {
+    return { status: 0, json: { error: String(e) } };
+  }
+}
+
+function report(title, res, expected, extra) {
+  const pass = expected.includes(res.status);
+  const tag = pass ? '<span class="ok">PASS</span>' : '<span class="bad">FAIL</span>';
+  line(tag + ' ' + esc(title) + ' <span class="dim">(HTTP ' + res.status + ', expected ' + expected.join(' or ') + ')</span>');
+  let shown = res.json;
+  if (shown && shown.token) shown = Object.assign({}, shown, { token: shown.token.slice(0, 12) + '...' });
+  line('<span class="dim">' + esc(JSON.stringify(shown)) + '</span>');
+  if (extra) line('<span class="warn">' + esc(extra) + '</span>');
+  line('');
+  return pass;
+}
+
+async function stepConfig() {
+  const r = await call('join', 'GET', null, '?b=' + encodeURIComponent($('slug').value));
+  const jf = r.json && r.json.branding && r.json.branding.join_fields;
+  return report('Join config', r, [200], jf ? 'join_fields: ' + JSON.stringify(jf) : null);
+}
+
+async function stepJoin() {
+  const r = await call('join', 'POST', {
+    business: $('slug').value, parent_name: $('parent').value, contact: $('contact').value,
+    holder_name: $('holder').value, holder_birthday: $('bday').value,
+    accepted_terms: true, marketing_consent: false
+  });
+  if (r.json && r.json.card_id) { st.cardId = r.json.card_id; $('card').value = r.json.card_id; }
+  const note = r.json && r.json.existing ? 'Existing card reused (duplicate protection works).' : (r.status === 200 ? 'New card created.' : null);
+  return report('Join', r, [200], note);
+}
+
+async function stepTap() {
+  st.cardId = $('card').value || st.cardId;
+  if (!st.cardId) { line('<span class="warn">Enter a card id or run Join first.</span>\n'); return false; }
+  const r = await call('visit', 'POST', { tag: $('tag').value, secret: $('secret').value, card_id: st.cardId });
+  if (r.json && r.json.rewards && r.json.rewards[0]) { st.rewardId = r.json.rewards[0].id; }
+  const note = r.status === 409 ? 'Daily limit reached. Expected if you already tapped today.' : (r.status === 200 && r.json && r.json.rewards && r.json.rewards.length ? 'Reward unlocked on this tap.' : null);
+  return report('Tap (visit)', r, [200, 409], note);
+}
+
+async function stepStatus() {
+  st.cardId = $('card').value || st.cardId;
+  if (!st.cardId) { line('<span class="warn">Enter a card id or run Join first.</span>\n'); return false; }
+  const r = await call('status', 'POST', { business: $('slug').value, card_id: st.cardId });
+  if (r.json && r.json.rewards && r.json.rewards[0]) st.rewardId = r.json.rewards[0].id;
+  return report('Status', r, [200]);
+}
+
+async function stepLogin() {
+  const r = await call('staff-login', 'POST', { business: $('slug').value, pin: $('pin').value });
+  if (r.json && r.json.token) st.token = r.json.token;
+  return report('Staff login', r, [200]);
+}
+
+async function stepWrongPin() {
+  const r = await call('staff-login', 'POST', { business: $('slug').value, pin: '00000000' });
+  return report('Staff login with a wrong PIN', r, [401]);
+}
+
+async function stepBadSecret() {
+  st.cardId = $('card').value || st.cardId;
+  if (!st.cardId) { line('<span class="warn">Enter a card id or run Join first.</span>\n'); return false; }
+  const r = await call('visit', 'POST', { tag: $('tag').value, secret: 'wrong-secret', card_id: st.cardId });
+  return report('Tap with a wrong tag secret', r, [403]);
+}
+
+async function stepLookup() {
+  st.cardId = $('card').value || st.cardId;
+  if (!st.token || !st.cardId) { line('<span class="warn">Run Staff login first (and have a card id).</span>\n'); return false; }
+  const r = await call('staff-actions', 'POST', { token: st.token, action: 'lookup', card_id: st.cardId });
+  return report('Staff lookup', r, [200]);
+}
+
+async function stepStaffVisit() {
+  st.cardId = $('card').value || st.cardId;
+  if (!st.token || !st.cardId) { line('<span class="warn">Run Staff login first (and have a card id).</span>\n'); return false; }
+  const r = await call('staff-actions', 'POST', { token: st.token, action: 'visit', card_id: st.cardId, note: 'test page' });
+  const note = r.status === 409 ? 'Daily limit reached, as expected after a tap today.' : null;
+  return report('Staff visit', r, [200, 409], note);
+}
+
+async function stepRedeem() {
+  if (!st.token) { line('<span class="warn">Run Staff login first.</span>\n'); return false; }
+  if (!st.rewardId) { line('<span class="warn">No reward on this card yet (needs 5 visits). Tap first to unlock it.</span>\n'); return false; }
+  const r = await call('staff-actions', 'POST', { token: st.token, action: 'redeem', reward_id: st.rewardId });
+  return report('Redeem reward', r, [200]);
+}
+
+async function runAll() {
+  clearLog();
+  if (!$('secret').value || !$('pin').value) { line('<span class="bad">Enter the tag secret and the staff PIN first.</span>'); return; }
+  const results = [];
+  results.push(await stepConfig());
+  results.push(await stepWrongPin());
+  results.push(await stepLogin());
+  results.push(await stepJoin());
+  results.push(await stepJoin());
+  results.push(await stepBadSecret());
+  results.push(await stepTap());
+  results.push(await stepTap());
+  results.push(await stepStatus());
+  results.push(await stepLookup());
+  results.push(await stepStaffVisit());
+  results.push(await stepRedeem());
+  const passed = results.filter(Boolean).length;
+  line((passed === results.length ? '<span class="ok">' : '<span class="bad">') + 'Done: ' + passed + ' of ' + results.length + ' checks passed.</span>');
+}
+</script>
+</body>
+</html>

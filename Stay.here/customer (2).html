@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipper Club</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="ui.js"></script>
+</head>
+<body class="hero"><div class="wrap">
+<div id="top"></div>
+<div id="joinForm">
+  <h1>Join the<br>Flipper Club</h1>
+  <p class="muted">5 visits = 1 free entry. Takes 30 seconds.</p>
+  <div class="glass">
+    <label>Parent name</label><input id="parentName" placeholder="Emma Garcia">
+    <label>Child's name</label><input id="childName" placeholder="Sofia">
+    <label>Email</label><input id="email" type="email" placeholder="you@example.com">
+    <label>Phone</label><input id="phone" placeholder="+34 600 000 000">
+    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:16px">
+      <input type="checkbox" id="consent" style="width:auto;margin-top:3px"> Send me offers and birthday treats. Optional.</label>
+    <button class="btn" onclick="join()">Join</button>
+    <div id="err"></div>
+  </div>
+</div>
+<div id="cardView" style="display:none">
+  <h1 id="hello"></h1>
+  <div class="glass">
+    <div class="muted">Your card code</div>
+    <div class="code" id="codeOut"></div>
+    <div class="stamps" id="stamps"></div>
+    <div id="status"></div>
+    <button class="btn ghost" onclick="refresh()">Refresh my card</button>
+    <button class="btn ghost" onclick="alert('Wallet pass coming soon')">Add to wallet</button>
+  </div>
+  <p class="muted">Show this code at the counter on every visit.</p>
+</div>
+</div>
+<script>
+document.getElementById('top').innerHTML = logo('Flipper Club');
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const bizId='114b00db-4588-41f4-bb83-37b4479fd8c1';
+async function join(){
+  const {data,error} = await sb.rpc('customer_join',{
+    p_business_id:bizId,
+    p_parent_name:parentName.value, p_child_name:childName.value,
+    p_email:email.value, p_phone:phone.value, p_marketing_consent:consent.checked});
+  if(error){document.getElementById('err').innerHTML=`<div class="banner err">${esc(error.message)}</div>`;return}
+  localStorage.setItem('cardCode',data.card_code); show(data);
+}
+function show(d){
+  joinForm.style.display='none'; cardView.style.display='block';
+  hello.textContent = d.child_name+"'s card";
+  codeOut.textContent = d.card_code;
+  let h=''; for(let i=0;i<d.visits_required;i++) h+=`<div class="slot ${i<d.stamps?'on':''}">${CHAIR(30)}</div>`;
+  stamps.innerHTML=h;
+  status.innerHTML = d.reward_ready
+    ? '<div class="banner ok">Free entry unlocked! Show this at the counter.</div>'
+    : `<div class="muted">${d.stamps} of ${d.visits_required} visits</div>`;
+}
+async function refresh(){
+  const {data}=await sb.rpc('customer_lookup',{p_card_code:localStorage.getItem('cardCode')});
+  if(data) show(data);
+}
+if(localStorage.getItem('cardCode')) refresh();
+</script></body></html>

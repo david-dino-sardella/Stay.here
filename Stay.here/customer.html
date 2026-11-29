@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipper Club — Join</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+body{font-family:system-ui;margin:0;background:#6b2fb3;color:#fff;padding:20px;max-width:400px;margin:auto}
+input{width:100%;padding:12px;margin:6px 0 12px;border:0;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:14px;font-size:18px;border:0;border-radius:10px;background:#ffd23f;color:#1e1b4b;cursor:pointer}
+.card{background:#fff;color:#1e1b4b;border-radius:16px;padding:20px;margin-top:20px}
+.stamps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stamp{width:40px;height:40px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:18px}
+.stamp.filled{background:#ffd23f}
+</style>
+</head>
+<body>
+<h1>Flipper Club</h1>
+<p>More play, more perks.</p>
+<div id="joinForm">
+  <input id="parentName" placeholder="Parent name">
+  <input id="childName" placeholder="Child name">
+  <input id="email" type="email" placeholder="Email">
+  <input id="phone" placeholder="Phone">
+  <label><input type="checkbox" id="consent"> I agree to receive offers</label>
+  <button onclick="join()">Join Flipper Club</button>
+</div>
+<div id="cardView" style="display:none">
+  <div class="card">
+    <h2 id="childNameOut"></h2>
+    <div class="stamps" id="stamps"></div>
+    <p id="rewardMsg"></p>
+    <button onclick="alert('Wallet pass coming soon')">Add to Wallet</button>
+  </div>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const bizId='114b00db-4588-41f4-bb83-37b4479fd8c1'; // paste Flipper's business id
+async function join(){
+  const {data,error} = await sb.rpc('customer_join',{business_id:bizId,
+    parent_name:document.getElementById('parentName').value,
+    child_name:document.getElementById('childName').value,
+    email:document.getElementById('email').value,
+    phone:document.getElementById('phone').value,
+    marketing_consent:document.getElementById('consent').checked});
+  if(error){alert(error.message);return}
+  sessionStorage.setItem('cardCode',data.card_code);
+  showCard(data);
+}
+async function showCard(d){
+  document.getElementById('joinForm').style.display='none';
+  document.getElementById('cardView').style.display='block';
+  document.getElementById('childNameOut').textContent=d.child_name;
+  const stampsEl=document.getElementById('stamps');
+  stampsEl.innerHTML='';
+  for(let i=0;i<d.visits_required;i++){
+    const s=document.createElement('div');s.className='stamp'+(i<d.stamps?' filled':'');s.textContent=i<d.stamps?'★':'';stampsEl.appendChild(s);
+  }
+  document.getElementById('rewardMsg').textContent = d.reward_ready?'Reward ready — show this at the counter!':(d.stamps+'/'+d.visits_required+' visits');
+}
+const saved=sessionStorage.getItem('cardCode');
+if(saved){sb.rpc('customer_lookup',{card_code:saved}).then(({data})=>{if(data)showCard(data)})}
+</script>
+</body>
+</html>
