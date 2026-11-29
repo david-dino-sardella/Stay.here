@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Business dashboard</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script>
+</head>
+<body>
+<div id='login' class='wrap' style='display:none'>
+<div id='logoL'></div>
+<h1>Sign in</h1>
+<div class='glass'>
+<label>Email</label><input id='em' type='email'>
+<label>Password</label><input id='pw' type='password'>
+<button class='btn' onclick='signIn()'>Sign in</button>
+<div id='lerr'></div>
+</div>
+</div>
+<div id='app' class='wrap wide' style='display:none'>
+<div class='topbar'><div id='logoA'></div><div><span class='pill lime' id='planPill'>Plus</span> <button class='btn ghost' onclick='signOut()'>Sign out</button></div></div>
+<h1 id='bizName'></h1>
+<div class='grid4'>
+<div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
+<div class='glass'><div class='muted'>New members (7 days)</div><div class='stat' id='sNew'>0</div></div>
+<div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRed'>0</div></div>
+<div class='glass'><div class='muted'>Birthdays (30 days)</div><div class='stat' id='sBday'>0</div></div>
+</div>
+<div class='glass'>
+<h2>Members</h2>
+<input id='q' placeholder='Search by name' oninput='renderMembers()'>
+<table><thead><tr><th>Parent</th><th>Child</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
+</div>
+<div class='glass'>
+<h2>Loyalty program</h2>
+<div class='row'>
+<div><label>Visits per reward</label><input id='visitsReq' type='number'></div>
+<div><label>Reward name</label><input id='rewardName'></div>
+<div><label>Birthday reward valid (days)</label><input id='bdayDays' type='number'></div>
+</div>
+<button class='btn' style='max-width:240px' onclick='saveProgram()'>Save</button><div id='perr'></div>
+</div>
+<div class='glass'>
+<h2>Messages</h2>
+<label>Title</label><input id='ct'>
+<label>Message</label><textarea id='cm' rows='3'></textarea>
+<button class='btn' style='max-width:240px' onclick='saveCampaign()'>Save draft</button><div id='cerr'></div>
+<table><thead><tr><th>Title</th><th>Status</th></tr></thead><tbody id='camps'></tbody></table>
+</div>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let bizId, programId, cards=[], membersMap={}, visitCount={};
+logoL.innerHTML = logo('Business'); logoA.innerHTML = logo('Business dashboard');
+async function signIn(){
+  const {error} = await sb.auth.signInWithPassword({email:em.value,password:pw.value});
+  if(error) lerr.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`; else init();
+}
+function signOut(){ sb.auth.signOut().then(()=>location.reload()); }
+async function init(){
+  const {data:{user}} = await sb.auth.getUser();
+  if(!user){login.style.display='block';app.style.display='none';return}
+  login.style.display='none';
+  const {data:bm} = await sb.from('business_members').select('business_id').eq('user_id',user.id).limit(1).maybeSingle();
+  if(!bm){document.body.innerHTML=`<div class='wrap'><h1>No business linked</h1><p class='muted'>This account is not linked to a business.</p></div>`;return}
+  bizId = bm.business_id; app.style.display='block';
+  const {data:b} = await sb.from('businesses').select('name').eq('id',bizId).single();
+  bizName.textContent = b.name;
+  const {data:bp} = await sb.from('business_plans').select('plan_code').eq('business_id',bizId).maybeSingle();
+  if(bp && bp.plan_code) planPill.textContent = String(bp.plan_code).replace(/^./,c=>c.toUpperCase());
+  const {data:p} = await sb.from('programs').select('*').eq('business_id',bizId).limit(1).maybeSingle();
+  if(p){programId=p.id;visitsReq.value=p.visits_required;rewardName.value=p.reward_name;bdayDays.value=p.birthday_reward_days}
+  await loadData(); loadCampaigns();
+}
+async function loadData(){
+  const [c,m,v,r] = await Promise.all([
+    sb.from('cards').select('id,member_id,holder_name,birthday,created_at').eq('business_id',bizId),
+    sb.from('members').select('id,parent_name,marketing_consent').eq('business_id',bizId),
+    sb.from('visits').select('card_id,visit_day').eq('business_id',bizId),
+    sb.from('rewards').select('id',{count:'exact',head:true}).eq('business_id',bizId).eq('status','redeemed')]);
+  cards = c.data||[]; (m.data||[]).forEach(x=>membersMap[x.id]=x);
+  const today = new Date().toLocaleDateString('en-CA',{timeZone:'Atlantic/Canary'});
+  let t=0; (v.data||[]).forEach(x=>{visitCount[x.card_id]=(visitCount[x.card_id]||0)+1; if(x.visit_day===today) t++});
+  sToday.textContent=t; sRed.textContent=r.count||0;
+  const wk = Date.now()-7*864e5; sNew.textContent = cards.filter(x=>new Date(x.created_at)>wk).length;
+  const now = new Date(); sBday.textContent = cards.filter(x=>{ if(!x.birthday) return false; const d=new Date(x.birthday); d.setFullYear(now.getFullYear()); if(d<now) d.setFullYear(now.getFullYear()+1); return d-now<=30*864e5; }).length;
+  renderMembers();
+}
+function renderMembers(){
+  const s = q.value.toLowerCase(), need = Number(visitsReq.value)||5;
+  rows.innerHTML = cards.map(c=>({c,m:membersMap[c.member_id]||{}}))
+    .filter(({c,m})=>(c.holder_name+' '+(m.parent_name||'')).toLowerCase().includes(s))
+    .map(({c,m})=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(c.holder_name)}</td><td>${(visitCount[c.id]||0)%need}/${need}</td><td>${m.marketing_consent?'Yes':'No'}</td></tr>`).join('')
+    || `<tr><td colspan='4' class='muted'>No members yet</td></tr>`;
+}
+async function saveProgram(){
+  const body = {visits_required:+visitsReq.value,reward_name:rewardName.value,birthday_reward_days:+bdayDays.value};
+  const {error} = programId ? await sb.from('programs').update(body).eq('id',programId) : {error:{message:'No program found'}};
+  perr.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Saved</div>`;
+}
+async function saveCampaign(){
+  const {error} = await sb.from('campaigns').insert({business_id:bizId,title:ct.value,message:cm.value,kind:'custom',status:'draft'});
+  cerr.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Draft saved</div>`;
+  if(!error){ct.value='';cm.value='';loadCampaigns()}
+}
+async function loadCampaigns(){
+  const {data} = await sb.from('campaigns').select('title,status').eq('business_id',bizId).order('created_at',{ascending:false});
+  camps.innerHTML = (data||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('') || `<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
+}
+init().catch(e=>{document.body.innerHTML = `<div style='padding:24px;color:#fff;font-family:sans-serif'><h2>Error</h2><pre>${esc(e.message)}</pre></div>`});
+</script></body></html>
