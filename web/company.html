@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Company</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script>
+</head>
+<body>
+<div id='app' class='wrap wide'>
+<div class='topbar'><div id='logoA'></div><div><button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
+<h1 id='bizName'></h1>
+<div class='grid4'>
+<div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
+<div class='glass'><div class='muted'>New members (7 days)</div><div class='stat' id='sNew'>0</div></div>
+<div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRed'>0</div></div>
+<div class='glass'><div class='muted'>Birthdays (30 days)</div><div class='stat' id='sBday'>0</div></div>
+</div>
+<div class='glass'>
+<h2>Staff counter</h2>
+<div class='row'>
+<div><label>Card code</label><input id='cardCode' placeholder='6 digits' inputmode='numeric' maxlength='6' oninput='check()'></div>
+<div style='align-self:end'><button class='btn' onclick='addVisit()'>Add visit</button></div>
+<div style='align-self:end'><button class='btn ghost' id='redeemBtn' onclick='redeem()' style='display:none'>Redeem reward</button></div>
+</div>
+<div id='cardInfo'></div><div id='result'></div>
+</div>
+<div class='glass'>
+<h2>Members</h2>
+<input id='q' placeholder='Search by name' oninput='renderMembers()'>
+<table><thead><tr><th>Parent</th><th>Child</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
+</div>
+<div class='glass'>
+<h2>Loyalty program</h2>
+<div id='programInfo' class='muted'></div>
+</div>
+<div class='glass'>
+<h2>Messages</h2>
+<table><thead><tr><th>Title</th><th>Status</th></tr></thead><tbody id='camps'></tbody></table>
+</div>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const pin = sessionStorage.getItem('companyPin');
+if(!pin) location.href='businesses.html';
+let overview=null;
+logoA.innerHTML = logo('Company');
+const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
+async function load(){
+  const {data,error} = await sb.rpc('company_overview',{p_pin:pin});
+  if(error){document.body.innerHTML=`<div class='wrap'><h1>Session expired</h1><p class='muted'>${esc(error.message)}</p><a class='btn' href='businesses.html'>Sign in again</a></div>`;return}
+  overview=data;
+  bizName.textContent=data.business.name;
+  sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
+  programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';
+  camps.innerHTML=(data.campaigns||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
+  renderMembers();
+}
+function renderMembers(){
+  const s=q.value.toLowerCase(), need=overview?.program?.visits_required||5;
+  rows.innerHTML=(overview?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s))
+    .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='4' class='muted'>No members yet</td></tr>`;
+}
+function showCard(d){
+  cardInfo.innerHTML=`<h2 style='margin-top:14px'>${esc(d.child_name)}</h2><div class='muted'>${d.stamps} of ${d.visits_required} visits</div>`;
+  redeemBtn.style.display=d.reward_ready?'block':'none';
+}
+async function check(){
+  result.innerHTML='';redeemBtn.style.display='none';cardInfo.innerHTML='';
+  if(cardCode.value.trim().length!==6)return;
+  const {data,error}=await sb.rpc('customer_lookup',{p_card_code:cardCode.value.trim()});
+  if(error||!data)return msg(false,"We don't recognise this code");
+  showCard(data);
+}
+async function addVisit(){
+  const {data,error}=await sb.rpc('company_add_visit',{p_pin:pin,p_card_code:cardCode.value.trim()});
+  if(error)return msg(false,error.message);
+  msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
+  showCard(data);load();
+}
+async function redeem(){
+  const {data,error}=await sb.rpc('company_redeem',{p_pin:pin,p_card_code:cardCode.value.trim()});
+  if(error)return msg(false,error.message);
+  msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
+  redeemBtn.style.display='none';load();
+}
+load();
+</script></body></html>
