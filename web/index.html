@@ -6,9 +6,11 @@
 <script src='ui.js'></script>
 </head>
 <body class='hero'><div class='wrap' style='text-align:center;padding-top:8vh'>
-<div style='display:flex;justify-content:center'>${logo('')}</div>
+<div id='logo'></div>
 <h1 style='font-size:52px'>Loyalty that<br>feels like <em style='color:var(--lime);font-style:normal'>home.</em></h1>
 <p class='muted' style='max-width:340px;margin:0 auto 28px'>Stay turns everyday visits into rewards, birthdays into moments, and regulars into regulars for life.</p>
 <a class='btn' href='businesses.html' style='text-decoration:none;text-align:center'>Choose your business</a>
 <p class='muted' style='margin-top:18px;font-size:12px'>For business owners, staff and customers.</p>
-</div></body></html>
+</div>
+<script>document.getElementById('logo').innerHTML = logo('');</script>
+</body></html>
