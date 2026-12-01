@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang='en'><head>
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Flipper Club</title>
+<title>Join</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
@@ -9,7 +9,7 @@
 <body class='hero'><div class='wrap'>
 <div id='top'></div>
 <div id='joinForm'>
-<h1>Join the<br>Flipper Club</h1>
+<h1 id='joinTitle'>Join the<br>loyalty club</h1>
 <p class='muted'>5 visits = 1 free entry. Takes 30 seconds.</p>
 <div class='glass'>
 <label>Parent name</label><input id='parentName' placeholder='Emma Garcia'>
@@ -35,13 +35,21 @@
 </div>
 </div>
 <script>
-document.getElementById('top').innerHTML = logo('Flipper Club');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const bizId = '114b00db-4588-41f4-bb83-37b4479fd8c1';
+const slug = new URLSearchParams(location.search).get('biz') || 'flipper-club';
+let bizId = null, bizName = 'this business';
+(async()=>{
+  const {data:b} = await sb.from('businesses').select('id,name,slug').eq('slug',slug).maybeSingle();
+  if(!b){document.body.innerHTML=`<div class='wrap'><h1>Business not found</h1><p class='muted'>Check the link or choose a business.</p><a class='btn' href='businesses.html'>Choose a business</a></div>`;return}
+  bizId=b.id; bizName=b.name;
+  document.getElementById('top').innerHTML = logo(b.name);
+  joinTitle.innerHTML = `Join the<br>${esc(b.name)}`;
+  if(localStorage.getItem('cardCode_'+slug)) refresh();
+})();
 async function join(){
   const {data,error} = await sb.rpc('customer_join',{p_business_id:bizId,p_parent_name:parentName.value,p_child_name:childName.value,p_email:email.value,p_phone:phone.value,p_marketing_consent:consent.checked});
   if(error){document.getElementById('err').innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;return}
-  localStorage.setItem('cardCode',data.card_code); show(data);
+  localStorage.setItem('cardCode_'+slug,data.card_code); show(data);
 }
 function show(d){
   joinForm.style.display='none'; cardView.style.display='block';
@@ -52,8 +60,7 @@ function show(d){
   document.getElementById('stat').innerHTML = d.reward_ready ? `<div class='banner ok'>Free entry unlocked! Show this at the counter.</div>` : `<div class='muted'>${d.stamps} of ${d.visits_required} visits</div>`;
 }
 async function refresh(){
-  const {data} = await sb.rpc('customer_lookup',{p_card_code:localStorage.getItem('cardCode')});
+  const {data} = await sb.rpc('customer_lookup',{p_card_code:localStorage.getItem('cardCode_'+slug)});
   if(data) show(data);
 }
-if(localStorage.getItem('cardCode')) refresh();
 </script></body></html>
