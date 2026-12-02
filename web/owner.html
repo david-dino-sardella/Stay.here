@@ -35,7 +35,7 @@
 <div class='wrap wide'>
 <div class='topbar'><div id='logoA'></div><div>
 <div class='bellWrap' id='bellWrap'><button class='bellBtn' id='bellBtn' type='button' aria-label='Notifications'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/></svg><span class='bdg' id='badge'>0</span></button><div class='bellPanel' id='bellPanel'></div></div>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='newLink'>New business</a><a href='#' id='soLink'>Sign out</a></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='newLink'>New business</a><a href='control.html'>Control center</a><a href='#' id='soLink'>Sign out</a></div></div>
 </div></div>
 <h1>Overview</h1>
 <div id='err'></div>
@@ -62,13 +62,13 @@ logoA.innerHTML = logo('Owner');
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
 const PRICE = {essential:{monthly:25,yearly:250/12}, plus:{monthly:40,yearly:400/12}};
-const mrr = b => { const p = PRICE[b.plan]; return (p && b.status==='active') ? (b.billing==='yearly' ? p.yearly : p.monthly) : 0; };
+const mrr = b => { const p = PRICE[b.plan]; return (p && b.status==='active') ? ((b.billing==='yearly'||b.billing==='annual') ? p.yearly : p.monthly) : 0; };
 const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
 const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
 function spark(m){
   const a = (m||[]).map(x=>x.v), mx = Math.max(1, ...a), w = 120, h = 34, bw = w/Math.max(1,a.length);
-  return `<svg class='spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${a.map((v,i)=>{const bh=Math.max(2,v/mx*h);return `<rect x='${(i*bw+1).toFixed(1)}' y='${(h-bh).toFixed(1)}' width='${(bw-2).toFixed(1)}' height='${bh.toFixed(1)}' rx='2' fill='${i===a.length-1?'#D4FF00':'rgba(255,255,255,.35)'}'/>`}).join('')}</svg>`;
+  return `<svg class='spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${a.map((v,i)=>{const bh=Math.max(2,v/mx*h);return `<rect x='${(i*bw+1).toFixed(1)}' y='${(h-bh).toFixed(1)}' width='${Math.max(1,bw-2).toFixed(1)}' height='${bh.toFixed(1)}' rx='2' fill='${i===a.length-1?'#D4FF00':'rgba(255,255,255,.35)'}'/>`}).join('')}</svg>`;
 }
 plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
@@ -86,6 +86,8 @@ async function load(){
   await sb.rpc('owner_apply_due',{p_code:code});
   const {data,error} = await sb.rpc('owner_overview',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
+  const yr = await sb.rpc('owner_years',{p_code:code});
+  const years = {}; (yr.data||[]).forEach(y=>{ years[y.id] = y; });
   const list = data.businesses||[], reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = data.resets||[], rp = resets.filter(r=>r.status==='pending');
   const n = pend.length + rp.length;
   badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
@@ -99,7 +101,7 @@ async function load(){
   tToday.textContent = list.reduce((s,b)=>s+b.visits_today,0);
   t30.textContent = list.reduce((s,b)=>s+b.visits_30,0);
   tRev.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
-  bgrid.innerHTML = list.map(b=>`<a class='bcard ${b.status==='active'?'':'arch'}' href='business.html?id=${esc(b.id)}'><div class='bh'><div class='lg'>${okImg(b.logo)?`<img src='${b.logo}' alt=''>`:esc((b.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(b.name)}</b><span class='pill ${b.plan?'lime':''}'>${esc(cap(b.plan))}</span>${b.status!=='active'?` <span class='pill'>${esc(cap(b.status))}</span>`:''}</div></div><div class='bs'><div><b>${b.visits_today}</b><span>Today</span></div><div><b>${b.visits_30}</b><span>30 days</span></div><div><b>${b.cards}</b><span>Members</span></div></div>${spark(b.months)}<div class='hint2'>Visits per month, last 12 months</div></a>`).join('') || `<div class='glass muted'>No businesses yet. Use + to add one.</div>`;
+  bgrid.innerHTML = list.map(b=>{ const y = years[b.id]; return `<a class='bcard ${b.status==='active'?'':'arch'}' href='business.html?id=${esc(b.id)}'><div class='bh'><div class='lg'>${okImg(b.logo)?`<img src='${b.logo}' alt=''>`:esc((b.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(b.name)}</b><span class='pill ${b.plan?'lime':''}'>${esc(cap(b.plan))}</span>${b.status!=='active'?` <span class='pill'>${esc(cap(b.status))}</span>`:''}</div></div><div class='bs'><div><b>${b.visits_today}</b><span>Today</span></div><div><b>${b.visits_30}</b><span>30 days</span></div><div><b>${b.cards}</b><span>Members</span></div></div>${spark(y?y.months:b.months)}<div class='hint2'>Visits per month${y?', since '+esc(y.from):', last 12 months'}</div></a>`; }).join('') || `<div class='glass muted'>No businesses yet. Use + to add one.</div>`;
   const rows = reqs.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:`Plan: ${cap(r.requested_plan)}`,s:r.status,t:r.decided_at}))
     .concat(resets.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:'Admin PIN reset',s:r.status,t:r.decided_at})))
     .sort((a,b)=>new Date(b.t)-new Date(a.t));

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Control center</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.kpis .glass{margin:0}
+.kpis .big{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.05em;line-height:1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px;align-items:start}
+.grid2>.glass{margin:0}
+.feat{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.feat span{font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--glass-b)}
+.tgl{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:14px}
+.tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
+textarea{min-height:90px;resize:vertical}
+.hint2{font-size:13px;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class='wrap wide'>
+<div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='owner.html'>Overview</a>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='owner.html'>Overview</a><a href='#' id='soLink'>Sign out</a></div></div></div></div>
+<h1>Control center</h1>
+<p class='muted' style='margin:0 0 18px'>Set up the whole system from one place.</p>
+<div id='msg'></div>
+<div id='main'></div>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let code = sessionStorage.getItem('ownerCode');
+if(!code) location.href='businesses.html';
+logoA.innerHTML = logo('Owner');
+plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
+soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
+const nice = s => (s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const eur = c => (c/100).toFixed(2);
+const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; window.scrollTo({top:0,behavior:'smooth'}); };
+let C = null;
+function draw(){
+  const feats = p => C.features.filter(f=>f.plan===p).map(f=>`<span>${esc(nice(f.feature))}</span>`).join('') || `<span>None</span>`;
+  const d = C.defaults || {};
+  main.innerHTML = `
+  <div class='kpis'>
+    <div class='glass'><div class='muted'>Businesses</div><div class='big'>${C.totals.businesses}</div></div>
+    <div class='glass'><div class='muted'>Members</div><div class='big'>${C.totals.members}</div></div>
+    <div class='glass'><div class='muted'>Visits, all time</div><div class='big'>${C.totals.visits}</div></div>
+    <div class='glass'><div class='muted'>Rewards redeemed</div><div class='big'>${C.totals.rewards}</div></div>
+  </div>
+  <h2>Plans and pricing</h2>
+  <div class='grid2'>${C.plans.map(p=>`<div class='glass'><h3>${esc(p.name)}</h3>
+    <label>Plan name</label><input data-f='name' data-p='${esc(p.code)}' value='${esc(p.name)}' maxlength='30'>
+    <div class='row'><div><label>Monthly price (EUR)</label><input data-f='monthly' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.monthly)}'></div><div><label>Yearly price (EUR)</label><input data-f='annual' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.annual)}'></div></div>
+    <button class='btn' data-save-plan='${esc(p.code)}'>Save ${esc(p.name)}</button>
+    <label>Included features</label><div class='feat'>${feats(p.code)}</div>
+    <p class='hint2'>Features are shown here for reference. Switching them on or off is not built yet.</p></div>`).join('')}</div>
+  <h2>New business defaults</h2>
+  <div class='grid2'><div class='glass'>
+    <label>Stamps needed (leave empty to keep the system default)</label><input id='dVisits' inputmode='numeric' maxlength='2' value='${d.visits_required==null?'':esc(d.visits_required)}'>
+    <label>Reward name (leave empty to keep the system default)</label><input id='dReward' maxlength='60' value='${esc(d.reward_name||'')}'>
+    <label class='tgl'><input type='checkbox' id='dWelcome' ${d.welcome_enabled?'checked':''}>Send a welcome message to every new business</label>
+    <label>Welcome title</label><input id='dTitle' maxlength='80' value='${esc(d.welcome_title||'')}'>
+    <label>Welcome message</label><textarea id='dBody' maxlength='500'>${esc(d.welcome_body||'')}</textarea>
+    <button class='btn' id='saveDefaults'>Save defaults</button>
+    <p class='hint2'>Applies to businesses you create from now on. Existing businesses are not changed.</p></div>
+  <div class='glass'><h3>Owner access code</h3>
+    <label>New code (at least 5 characters)</label><input id='nCode' type='password' autocomplete='new-password'>
+    <label>Repeat new code</label><input id='nCode2' type='password' autocomplete='new-password'>
+    <button class='btn ghost' id='changeCode'>Change owner code</button>
+    <p class='hint2'>Use something that is not a company PIN. You stay signed in after changing it.</p></div></div>
+  <h2>Data and system</h2>
+  <div class='grid2'><div class='glass'><h3>Export</h3><p class='muted'>Download all businesses with plan, status and key numbers as a spreadsheet file.</p><button class='btn ghost' id='exportCsv'>Download CSV</button></div>
+  <div class='glass'><h3>System</h3><p class='muted' style='margin:0'>Join link domain</p><p style='margin:4px 0 12px;font-weight:700;overflow-wrap:anywhere'>stay-here.saveaseat.workers.dev</p><p class='muted' style='margin:0'>Database</p><p style='margin:4px 0 0;font-weight:700'>Supabase, eu-west-1</p></div></div>`;
+}
+async function load(){
+  const {data,error} = await sb.rpc('owner_control_get',{p_code:code});
+  if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
+  C = data; draw();
+}
+const cents = v => Math.round(parseFloat(String(v).replace(',','.'))*100);
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.savePlan){
+    const p = t.dataset.savePlan, g = f => document.querySelector(`input[data-p='${p}'][data-f='${f}']`).value;
+    const m = cents(g('monthly')), a = cents(g('annual'));
+    if(isNaN(m)||isNaN(a)) return say(false,'Enter valid prices.');
+    const r = await sb.rpc('owner_plan_save',{p_code:code,p_plan:p,p_name:g('name'),p_monthly_cents:m,p_annual_cents:a});
+    if(r.error) return say(false,r.error.message);
+    await load(); say(true,'Plan saved. Customers see the new prices on their plans page.'); return;
+  }
+  if(t.id==='saveDefaults'){
+    const v = dVisits.value.trim();
+    const r = await sb.rpc('owner_defaults_save',{p_code:code,p_visits:v===''?null:parseInt(v,10),p_reward:dReward.value,p_welcome_enabled:dWelcome.checked,p_title:dTitle.value,p_body:dBody.value});
+    if(r.error) return say(false,r.error.message);
+    await load(); say(true,'Defaults saved.'); return;
+  }
+  if(t.id==='changeCode'){
+    if(nCode.value !== nCode2.value) return say(false,'The two codes do not match.');
+    if(!confirm('Change the owner access code? You will need the new code to sign in as owner.')) return;
+    const r = await sb.rpc('owner_change_code',{p_code:code,p_new:nCode.value});
+    if(r.error) return say(false,r.error.message);
+    code = nCode.value; sessionStorage.setItem('ownerCode',code);
+    nCode.value=''; nCode2.value=''; say(true,'Owner code changed.'); return;
+  }
+  if(t.id==='exportCsv'){
+    const r = await sb.rpc('owner_overview',{p_code:code}); if(r.error) return say(false,r.error.message);
+    const rows = [['Name','Status','Plan','Billing','Members','Visits today','Visits 30 days','Rewards redeemed']].concat((r.data.businesses||[]).map(b=>[b.name,b.status,b.plan||'',b.billing||'',b.cards,b.visits_today,b.visits_30,b.rewards]));
+    const csv = rows.map(x=>x.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download = 'stay-businesses.csv'; a.click(); return;
+  }
+});
+load();
+</script></body></html>
