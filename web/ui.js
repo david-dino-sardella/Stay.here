@@ -1,3 +1,4 @@
-const CHAIR = (h=28) => { const s = h/379, w = Math.round(258*s); return `<span role='img' aria-label='chair' style='display:inline-block;flex:none;width:${w}px;height:${h}px;border-radius:${Math.round(h*0.12)}px;background:#481DFF url(chair.jpg) no-repeat;background-size:${(1080*s).toFixed(1)}px ${(1080*s).toFixed(1)}px;background-position:${(-411*s).toFixed(1)}px ${(-350*s).toFixed(1)}px'></span>`; };
+const CHAIR = (h=28) => `<img class='chairimg' src='chairpurplenohere-4x.jpg' alt='' style='height:${h}px;width:auto;flex:none;display:block'>`;
+document.head.insertAdjacentHTML('beforeend', `<style>.chairimg{filter:invert(1) grayscale(1) brightness(1.4);mix-blend-mode:screen}.slot.on .chairimg{filter:none;mix-blend-mode:multiply}</style>`);
 function logo(sub){ return `<a class='logo' href='index.html' aria-label='Stay home page' style='color:inherit;text-decoration:none;cursor:pointer'>${CHAIR(52)}<div><b>stay<i>.</i>here</b>${sub?`<div class='muted' style='font-size:12px'>${sub}</div>`:''}</div></a>`; }
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
