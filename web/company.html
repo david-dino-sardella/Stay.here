@@ -5,12 +5,26 @@
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
+<style>
+.bellWrap{position:relative}
+.bellBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--glass-b);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,60,.55));color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0;transition:transform .25s var(--pop),border-color .2s ease}
+.bellBtn:hover,.bellWrap.open .bellBtn{transform:scale(1.08);border-color:var(--lime)}
+.bellBtn svg{width:20px;height:20px}
+.bdg{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:var(--lime);color:var(--night);font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
+.bellPanel{position:absolute;right:-54px;top:52px;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;padding:10px;border-radius:20px;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(8,2,60,.5);opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .25s ease,transform .3s var(--pop);z-index:60}
+.bellWrap.open .bellPanel{opacity:1;transform:none;pointer-events:auto}
+.nt{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px;font-size:14px}
+.nt.none{text-align:center;color:var(--muted);background:none}
+</style>
 </head>
 <body>
 <div id='app' class='wrap wide'>
 <div class='topbar'>
 <div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' style='cursor:pointer' onclick="location.href='plans.html'"></span></div>
-<div></div>
+<div>
+<div class='bellWrap' id='bellWrap'><button class='bellBtn' id='bellBtn' type='button' aria-label='Notifications'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/></svg><span class='bdg' id='badge'>0</span></button><div class='bellPanel' id='bellPanel'></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div>
+</div>
 </div>
 <div id='pendingBox'></div>
 <h1 id='bizName'></h1>
@@ -47,7 +61,6 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
-let overview=null, animating=false;
 logoA.innerHTML = logo('Company');
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
@@ -115,5 +128,20 @@ async function redeem(){
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
   redeemBtn.style.display='none';load();
 }
-load(); setInterval(()=>{ if(!animating) load(); }, 30000);
+bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
+document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); });
+async function loadBell(){
+  const {data,error} = await sb.rpc('company_notices',{p_pin:pin});
+  if(error) return;
+  const items=(data||[]).slice(0,10).map(n=>{
+    let t='';
+    if(n.kind==='plan') t = n.status==='pending' ? `Plan change requested: ${esc(cap(n.plan))} (${esc(n.billing)})` : n.status==='approved' ? `Plan change approved: ${esc(cap(n.plan))}` : `Plan change declined: ${esc(cap(n.plan))}`;
+    else t = n.status==='pending' ? 'Admin PIN reset requested' : n.status==='approved' ? 'Admin PIN reset approved' : 'Admin PIN reset declined';
+    return `<div class='nt'>${t}</div>`;
+  });
+  const n=items.length;
+  badge.textContent=n; badge.style.display=n?'inline-flex':'none';
+  bellPanel.innerHTML=items.join('')||`<div class='nt none'>No notifications</div>`;
+}
+load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20000);
 </script></body></html>
