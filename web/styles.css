@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;900&display=swap');
 :root{--blue:#481DFF;--lime:#D4FF00;--night:#0E0725;--white:#fff;--muted:rgba(255,255,255,.75);--danger:#FF4D6D;--glass-b:rgba(255,255,255,.32)}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Geologica',system-ui,sans-serif;font-weight:400;background:var(--night);color:var(--white);min-height:100vh}
+body{margin:0;font-family:'Geologica',system-ui,sans-serif;font-weight:400;background:var(--blue);color:var(--white);min-height:100vh}
 body.hero{background:var(--blue)}
 h1,h2{font-weight:900;text-transform:uppercase;letter-spacing:-.05em;line-height:.96;margin:0 0 12px}
 h1{font-size:36px}h2{font-size:22px}
@@ -12,7 +12,7 @@ label{font-weight:600;font-size:13px;display:block;margin:10px 0 4px}
 .logo{display:flex;align-items:center;gap:10px;margin-bottom:20px}
 .logo b{font-weight:900;font-size:22px;letter-spacing:-.05em}
 .logo b i{color:var(--lime);font-style:normal}
-.glass{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,37,.25));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-b);border-radius:22px;padding:20px;margin-bottom:16px}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-b);border-radius:22px;padding:20px;margin-bottom:16px}
 input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.1);color:#fff;font:inherit;outline:none}
 input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
 input:focus,select:focus,textarea:focus{border-color:var(--lime)}
