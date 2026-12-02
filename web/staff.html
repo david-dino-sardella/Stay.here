@@ -5,6 +5,10 @@
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
+<style>
+.forgot{display:block;margin:18px auto 0;background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.forgot:hover{color:#fff}
+</style>
 </head>
 <body><div class='wrap'>
 <div id='top'></div>
@@ -13,7 +17,7 @@
 <div class='dots' id='dots'></div>
 <div id='msg'></div>
 <div class='keys' id='keys'></div>
-<a class='btn ghost' href='forgot.html?back=staff.html'>I forgot my PIN</a>
+<a class='forgot' href='forgot.html?back=staff.html'>I forgot my PIN</a>
 </div>
 <script>
 document.getElementById('top').innerHTML = logo('Staff');

@@ -6,9 +6,11 @@
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 <style>
-.keys button{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(14,7,60,.1));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -3px 7px rgba(8,2,60,.1),0 3px 8px rgba(8,2,60,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s ease,transform .15s ease,box-shadow .15s ease}
-.keys button:hover{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(14,7,60,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -3px 7px rgba(8,2,60,.12),0 6px 14px rgba(8,2,60,.18)}
-.keys button:active{transform:scale(.95);box-shadow:inset 0 2px 6px rgba(8,2,60,.25),0 1px 3px rgba(8,2,60,.15)}
+.keys button{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(14,7,60,.14));border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -3px 7px rgba(8,2,60,.12),0 3px 8px rgba(8,2,60,.15);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s ease,transform .15s ease,box-shadow .15s ease}
+.keys button:hover{background:linear-gradient(160deg,rgba(255,255,255,.15),rgba(14,7,60,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -3px 7px rgba(8,2,60,.14),0 6px 14px rgba(8,2,60,.2)}
+.keys button:active{transform:scale(.95);box-shadow:inset 0 2px 6px rgba(8,2,60,.28),0 1px 3px rgba(8,2,60,.18)}
+.forgot{display:block;margin:18px auto 0;background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.forgot:hover{color:#fff}
 </style>
 </head>
 <body><div class='wrap'>
@@ -18,7 +20,7 @@
 <div class='dots' id='dots'></div>
 <div id='msg'></div>
 <div class='keys' id='keys'></div>
-<a class='btn ghost' id='forgotBtn' href='forgot.html'>I forgot my PIN</a>
+<a class='forgot' id='forgotBtn' href='forgot.html'>I forgot my PIN</a>
 </div>
 <script>
 document.getElementById('top').innerHTML = logo('Stay');
