@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>I forgot my PIN</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script>
+</head>
+<body><div class='wrap'>
+<div id='top'></div>
+<h1>I forgot<br>my PIN</h1>
+<p class='muted'>Tell us who you are. Your request goes to the Stay owner.</p>
+<form class='glass' id='f' novalidate>
+<div id='bizRow'><label for='bn'>Business name</label><input id='bn' autocomplete='organization' placeholder='Your business name'></div>
+<label for='rn'>Your name</label><input id='rn' autocomplete='name' placeholder='Your name' maxlength='80'>
+<label for='rr'>Your role</label><select id='rr'><option value=''>Choose your role</option><option>Owner</option><option>Manager</option><option>Staff</option></select>
+<button class='btn' id='sendBtn' type='submit'>Send request</button>
+<div id='msg'></div>
+</form>
+<a class='btn ghost' id='backLink' href='businesses.html'>Back to sign in</a>
+</div>
+<script>
+document.getElementById('top').innerHTML = logo('Stay');
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const slug = new URLSearchParams(location.search).get('biz') || sessionStorage.getItem('companySlug') || '';
+const back = new URLSearchParams(location.search).get('back');
+if(slug) bizRow.style.display = 'none';
+if(back && /^[a-z-]+\.html$/.test(back)) backLink.href = back;
+f.onsubmit = async e => {
+  e.preventDefault();
+  const name = rn.value.trim(), role = rr.value, biz = slug || bn.value.trim();
+  if(!biz) return msg.innerHTML = `<div class='banner err'>Please enter your business name.</div>`;
+  if(!name) return msg.innerHTML = `<div class='banner err'>Please enter your name.</div>`;
+  if(!role) return msg.innerHTML = `<div class='banner err'>Please choose your role.</div>`;
+  sendBtn.disabled = true;
+  const {error} = await sb.rpc('request_pin_reset_by_name',{p_business_name:biz,p_name:name,p_role:role});
+  sendBtn.disabled = false;
+  if(error) return msg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
+  f.innerHTML = `<h2>Request sent</h2><p class='muted'>The Stay owner will review it. You will be told here once it is approved.</p>`;
+};
+</script></body></html>

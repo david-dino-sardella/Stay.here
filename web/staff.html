@@ -9,23 +9,26 @@
 <body><div class='wrap'>
 <div id='top'></div>
 <h1>Staff<br>counter</h1>
-<p class='muted'>Enter your 4 digit PIN.</p>
+<p class='muted'>Enter your 4 digit PIN. It opens by itself.</p>
 <div class='dots' id='dots'></div>
 <div id='msg'></div>
 <div class='keys' id='keys'></div>
-<button class='btn' onclick='go()'>Enter</button>
+<a class='btn ghost' href='forgot.html?back=staff.html'>I forgot my PIN</a>
 </div>
 <script>
 document.getElementById('top').innerHTML = logo('Staff');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let pin = '';
+let pin = '', busy = false;
 const MAX = 4;
 function draw(){ dots.innerHTML = Array.from({length:4},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
 keys.innerHTML = [1,2,3,4,5,6,7,8,9,'C',0,'<'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
-keys.onclick = e => { const k = e.target.dataset.k; if(k===undefined) return; if(k==='C') pin=''; else if(k==='<') pin=pin.slice(0,-1); else if(pin.length<MAX) pin+=k; draw(); };
+keys.onclick = e => { const k = e.target.dataset.k; if(k===undefined||busy) return; msg.innerHTML=''; if(k==='C') pin=''; else if(k==='<') pin=pin.slice(0,-1); else if(pin.length<MAX) pin+=k; draw(); if(pin.length===MAX) go(); };
 async function go(){
+  busy = true;
   const {data,error} = await sb.rpc('staff_login',{pin_input:pin});
-  if(error||!data){msg.innerHTML=`<div class='banner err'>Wrong PIN</div>`;pin='';draw();return}
+  busy = false;
+  if(error){msg.innerHTML=`<div class='banner err'>${esc(error.message)}</div>`;pin='';draw();return}
+  if(!data){msg.innerHTML=`<div class='banner err'>Wrong PIN</div>`;pin='';draw();return}
   sessionStorage.setItem('staffBiz',data.business_id);
   sessionStorage.setItem('staffId',data.staff_id);
   location.href='staff-counter.html';
