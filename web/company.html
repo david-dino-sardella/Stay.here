@@ -8,7 +8,8 @@
 </head>
 <body>
 <div id='app' class='wrap wide'>
-<div class='topbar'><div id='logoA'></div><div><span class='pill' id='planPill'></span> <button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
+<div class='topbar'><div id='logoA'></div><div><span class='pill' id='planPill' style='cursor:pointer' onclick="location.href='plans.html'"></span> <button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
+<div id='pendingBox'></div>
 <h1 id='bizName'></h1>
 <div class='grid4'>
 <div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
@@ -43,27 +44,41 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
-let overview=null;
+let overview=null, animating=false;
 logoA.innerHTML = logo('Company');
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
+const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 function lock(el,on,label){
   el.classList.toggle('locked',on);
   const old=el.querySelector('.lockmsg'); if(old) old.remove();
-  if(on) el.insertAdjacentHTML('beforeend',`<div class='lockmsg'><div class='ic'>\u{1F512}</div><div>${esc(label)}</div></div>`);
+  el.onclick = on ? ()=>{location.href='plans.html'} : null;
+  if(on) el.insertAdjacentHTML('beforeend',`<div class='lockmsg'><div class='ic'>\u{1F512}</div><div>${esc(label)}</div><div class='sub'>Tap to see plans</div></div>`);
 }
-function applyPlan(plan){
-  planPill.textContent = plan ? plan.charAt(0).toUpperCase()+plan.slice(1) : 'No plan';
+function unlockAnim(el){ return new Promise(res=>{
+  const ic=el.querySelector('.ic'); if(ic){ ic.textContent='\u{1F513}'; ic.classList.add('pop'); }
+  setTimeout(()=>{ const m=el.querySelector('.lockmsg'); if(m) m.classList.add('fade'); el.classList.add('unlocking'); el.classList.remove('locked'); el.onclick=null;
+    setTimeout(()=>{ if(m) m.remove(); el.classList.remove('unlocking'); res(); },900); },650);
+}); }
+async function applyPlan(plan,animate){
+  planPill.textContent = cap(plan);
   planPill.classList.toggle('lime',!!plan);
   const none='Not included. No plan is active for this business.';
-  lock(secStaff,!plan,none); lock(secMembers,!plan,none); lock(secProgram,!plan,none);
-  lock(secMessages,plan!=='plus',plan?'Included in the Plus plan':none);
+  const items=[[secStaff,!!plan,none],[secMembers,!!plan,none],[secProgram,!!plan,none],[secMessages,plan==='plus',plan?'Included in the Plus plan':none]];
+  items.forEach(([el,ok,label])=>lock(el,true,label));
+  if(!animate){ items.forEach(([el,ok])=>{ if(ok){ el.classList.remove('locked'); const m=el.querySelector('.lockmsg'); if(m) m.remove(); el.onclick=null; } }); return; }
+  animating=true;
+  await new Promise(r=>setTimeout(r,700));
+  for(const [el,ok] of items){ if(ok){ await unlockAnim(el); await new Promise(r=>setTimeout(r,250)); } }
+  animating=false;
+  sb.rpc('company_mark_unlock_seen',{p_pin:pin});
 }
 async function load(){
   const {data,error} = await sb.rpc('company_overview',{p_pin:pin});
   if(error){document.body.innerHTML=`<div class='wrap'><h1>Session expired</h1><p class='muted'>${esc(error.message)}</p><a class='btn' href='businesses.html'>Sign in again</a></div>`;return}
   overview=data;
   bizName.textContent=data.business.name;
-  applyPlan(data.plan||null);
+  pendingBox.innerHTML = data.pending_request ? `<div class='banner ok' style='margin:0 0 16px'>Plan change requested: ${esc(cap(data.pending_request))}. Waiting for approval.</div>` : '';
+  if(!animating) applyPlan(data.plan||null, !!data.plan && data.unlock_seen===false);
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
   programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';
   camps.innerHTML=(data.campaigns||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
@@ -97,5 +112,5 @@ async function redeem(){
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
   redeemBtn.style.display='none';load();
 }
-load();
+load(); setInterval(()=>{ if(!animating) load(); }, 30000);
 </script></body></html>

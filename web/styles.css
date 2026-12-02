@@ -13,13 +13,14 @@ label{font-weight:600;font-size:13px;display:block;margin:10px 0 4px}
 .logo b{font-weight:900;font-size:22px;letter-spacing:-.05em}
 .logo b i{color:var(--lime);font-style:normal}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(14,7,60,.5));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-b);border-radius:22px;padding:20px;margin-bottom:16px}
+.glass>*{transition:filter .8s ease,opacity .8s ease}
 input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.1);color:#fff;font:inherit;outline:none}
 input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
 input:focus,select:focus,textarea:focus{border-color:var(--lime)}
 select option{color:#000}
 .btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--lime);color:var(--night);margin-top:12px}
 .btn.ghost{background:transparent;color:#fff;border:1px solid var(--glass-b)}
-.btn:disabled{opacity:.5}
+.btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
 .stat{font-size:40px;font-weight:900;letter-spacing:-.05em}
 .pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--glass-b)}
@@ -42,7 +43,13 @@ th{font-weight:600;color:var(--muted)}
 .dots{display:flex;justify-content:center;gap:14px;height:20px;margin:18px 0}
 .dots span{width:14px;height:14px;border-radius:50%;border:1px solid var(--glass-b)}
 .dots span.f{background:var(--lime);border-color:var(--lime)}
-.locked{position:relative;min-height:120px}
+.locked{position:relative;min-height:120px;cursor:pointer}
 .locked>*:not(.lockmsg){filter:grayscale(1);opacity:.3;pointer-events:none;user-select:none}
-.lockmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;text-align:center;padding:12px;z-index:2}
-.lockmsg .ic{font-size:30px}
+.lockmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;text-align:center;padding:12px;z-index:2;transition:opacity .6s ease}
+.lockmsg .ic{font-size:30px;display:inline-block}
+.lockmsg .sub{font-weight:400;font-size:12px;color:var(--muted)}
+.lockmsg.fade{opacity:0}
+.lockmsg .ic.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.5) rotate(-18deg)}60%{transform:scale(1.5) rotate(14deg)}100%{transform:scale(1) rotate(0)}}
+.unlocking{animation:flash 1.2s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(212,255,0,0)}35%{box-shadow:0 0 0 6px rgba(212,255,0,.6),0 0 40px rgba(212,255,0,.5)}100%{box-shadow:0 0 0 0 rgba(212,255,0,0)}}

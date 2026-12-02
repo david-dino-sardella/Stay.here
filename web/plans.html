@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Plans</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script>
+</head>
+<body>
+<div class='wrap wide'>
+<div class='topbar'><div id='logoA'></div><a class='btn ghost' href='company.html' style='text-decoration:none'>Back to dashboard</a></div>
+<div style='text-align:center;margin:10px 0 24px'><h1>Choose your plan</h1><p class='muted'>Unlock more of Stay for your business. Change or cancel any time.</p>
+<div class='row' style='justify-content:center;max-width:320px;margin:0 auto'><button class='btn ghost' id='mBtn'>Monthly</button><button class='btn ghost' id='aBtn'>Annual</button></div></div>
+<div id='msg'></div>
+<div id='cards' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;max-width:720px;margin:0 auto'></div>
+<p class='muted' style='text-align:center;margin-top:20px'>Requests are confirmed by the Stay team. You will see the plan unlock here once it is approved.</p>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const pin = sessionStorage.getItem('companyPin');
+if(!pin) location.href='businesses.html';
+logoA.innerHTML = logo('Plans');
+const LABEL = {birthday_reward:'Birthday rewards',holiday_presets:'Holiday message presets',monthly_report:'Monthly report',custom_messages:'Custom messages to your members',automations:'Automations',email_campaigns:'Email campaigns',self_service_settings:'Self-service settings'};
+const eur = c => '\u20ac' + (c/100).toFixed(c%100?2:0);
+let billing='monthly', info=null;
+function render(){
+  mBtn.style.background = billing==='monthly' ? 'var(--lime)' : ''; mBtn.style.color = billing==='monthly' ? 'var(--night)' : '';
+  aBtn.style.background = billing==='annual' ? 'var(--lime)' : ''; aBtn.style.color = billing==='annual' ? 'var(--night)' : '';
+  const plans = info.plans||[]; let prev = [];
+  cards.innerHTML = plans.map((p,i)=>{
+    const extra = p.features.filter(f=>!prev.includes(f)); const head = i>0 ? `Everything in ${esc(plans[i-1].name)} and:` : 'Includes:'; prev = p.features;
+    const price = billing==='monthly' ? `${eur(p.monthly_cents)}<span class='muted'> /month</span>` : `${eur(p.annual_cents)}<span class='muted'> /year</span>`;
+    const sub = billing==='annual' ? `<div class='muted'>about ${eur(Math.round(p.annual_cents/12))} per month</div>` : '<div class="muted">&nbsp;</div>';
+    let btn;
+    if(info.current===p.code) btn = `<button class='btn' disabled>Your current plan</button>`;
+    else if(info.pending && info.pending.plan===p.code) btn = `<button class='btn' disabled>Requested, waiting for approval</button>`;
+    else btn = `<button class='btn' data-plan='${esc(p.code)}'>Request ${esc(p.name)}</button>`;
+    return `<div class='glass' style='${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${price}</div>${sub}<div class='muted' style='margin:14px 0 8px'>${head}</div>${extra.map(f=>`<div style='padding:5px 0'>\u2713 ${esc(LABEL[f]||f)}</div>`).join('')}${btn}</div>`;
+  }).join('');
+}
+async function load(){
+  const {data,error} = await sb.rpc('company_plans',{p_pin:pin});
+  if(error){ location.href='businesses.html'; return; }
+  info = data; if(data.billing) billing = data.billing; render();
+}
+mBtn.onclick = ()=>{billing='monthly';render()}; aBtn.onclick = ()=>{billing='annual';render()};
+cards.onclick = async e => {
+  const b = e.target.closest('button[data-plan]'); if(!b) return;
+  b.disabled = true;
+  const {error} = await sb.rpc('company_request_plan',{p_pin:pin,p_plan:b.dataset.plan,p_billing:billing});
+  msg.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Request sent. We will confirm your plan shortly.</div>`;
+  load();
+};
+load();
+</script></body></html>

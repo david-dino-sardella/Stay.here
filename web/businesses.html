@@ -24,7 +24,7 @@ function draw(){ dots.innerHTML = Array.from({length:Math.max(4,pin.length)},(_,
 function add(k){ if(done||pin.length>=MAX) return; pin+=k; msg.innerHTML=''; draw(); tryLogin(false); }
 function back(){ pin=pin.slice(0,-1); msg.innerHTML=''; draw(); }
 function clearPin(){ pin=''; msg.innerHTML=''; draw(); }
-function wrong(){ msg.innerHTML=`<div class='banner err'>Wrong PIN</div>`; pin=''; draw(); }
+function wrong(t){ msg.innerHTML=`<div class='banner err'>${t||'Wrong PIN'}</div>`; pin=''; draw(); }
 keys.innerHTML = [1,2,3,4,5,6,7,8,9,'C',0,'<'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
 keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='C') clearPin(); else if(k==='<') back(); else add(k); };
 enterBtn.onclick = () => { enterBtn.blur(); tryLogin(true); };
@@ -47,7 +47,19 @@ async function tryLogin(explicit){
     location.href='company.html';
     return;
   }
-  if(explicit && pin===mine) wrong();
+  if(explicit && pin===mine){
+    if(mine.length>=5){
+      const r = await sb.rpc('owner_login',{p_code:mine});
+      if(!r.error && r.data===true){
+        if(done) return; done = true;
+        sessionStorage.setItem('ownerCode',mine);
+        location.href='owner.html';
+        return;
+      }
+      if(r.error && /Too many/i.test(r.error.message||'')){ wrong('Too many attempts. Try again in a few minutes.'); return; }
+    }
+    if(pin===mine) wrong();
+  }
 }
 draw();
 </script></body></html>
