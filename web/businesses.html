@@ -9,57 +9,58 @@
 <body><div class='wrap'>
 <div id='top'></div>
 <h1>Company<br>sign in</h1>
-<p class='muted'>Enter your company PIN.</p>
+<p class='muted'>Enter your PIN. It opens by itself.</p>
 <div class='dots' id='dots'></div>
 <div id='msg'></div>
 <div class='keys' id='keys'></div>
-<button class='btn' id='enterBtn'>Enter</button>
+<button class='btn ghost' id='enterBtn'>Enter</button>
 </div>
 <script>
 document.getElementById('top').innerHTML = logo('Stay');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let pin = '', done = false;
+let pin = '', done = false, idle = null;
 const MAX = 8, MIN = 4;
 function draw(){ dots.innerHTML = Array.from({length:Math.max(4,pin.length)},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
-function add(k){ if(done||pin.length>=MAX) return; pin+=k; msg.innerHTML=''; draw(); tryLogin(false); }
-function back(){ pin=pin.slice(0,-1); msg.innerHTML=''; draw(); }
-function clearPin(){ pin=''; msg.innerHTML=''; draw(); }
+function add(k){ if(done||pin.length>=MAX) return; pin+=k; msg.innerHTML=''; draw(); tryLogin(false,false); clearTimeout(idle); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true),650); }
+function back(){ pin=pin.slice(0,-1); msg.innerHTML=''; draw(); clearTimeout(idle); }
+function clearPin(){ pin=''; msg.innerHTML=''; draw(); clearTimeout(idle); }
 function wrong(t){ msg.innerHTML=`<div class='banner err'>${t||'Wrong PIN'}</div>`; pin=''; draw(); }
 keys.innerHTML = [1,2,3,4,5,6,7,8,9,'C',0,'<'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
 keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='C') clearPin(); else if(k==='<') back(); else add(k); };
-enterBtn.onclick = () => { enterBtn.blur(); tryLogin(true); };
+enterBtn.onclick = () => { enterBtn.blur(); clearTimeout(idle); tryLogin(true,false); };
 document.addEventListener('keydown', e => {
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(/^[0-9]$/.test(e.key)) add(e.key);
   else if(e.key==='Backspace'){ e.preventDefault(); back(); }
   else if(e.key==='Escape'||e.key==='Delete') clearPin();
-  else if(e.key==='Enter'){ e.preventDefault(); tryLogin(true); }
+  else if(e.key==='Enter'){ e.preventDefault(); clearTimeout(idle); tryLogin(true,false); }
 });
-async function tryLogin(explicit){
+async function tryLogin(owner,quiet){
   if(done) return;
-  if(pin.length<MIN){ if(explicit) wrong(); return; }
+  if(pin.length<MIN){ if(owner&&!quiet) wrong(); return; }
   const mine = pin;
-  const {data,error} = await sb.rpc('company_login',{p_pin:mine});
-  if(!error && data){
-    if(done) return; done = true;
-    sessionStorage.setItem('companyPin',mine);
-    sessionStorage.setItem('companySlug',data.slug);
-    location.href='company.html';
+  if(!owner){
+    const {data,error} = await sb.rpc('company_login',{p_pin:mine});
+    if(!error && data){
+      if(done) return; done = true; clearTimeout(idle);
+      sessionStorage.setItem('companyPin',mine);
+      sessionStorage.setItem('companySlug',data.slug);
+      location.href='company.html';
+    }
     return;
   }
-  if(explicit && pin===mine){
-    if(mine.length>=5){
-      const r = await sb.rpc('owner_login',{p_code:mine});
-      if(!r.error && r.data===true){
-        if(done) return; done = true;
-        sessionStorage.setItem('ownerCode',mine);
-        location.href='owner.html';
-        return;
-      }
-      if(r.error && /Too many/i.test(r.error.message||'')){ wrong('Too many attempts. Try again in a few minutes.'); return; }
+  if(pin!==mine) return;
+  if(mine.length>=5){
+    const r = await sb.rpc('owner_login',{p_code:mine});
+    if(!r.error && r.data===true){
+      if(done) return; done = true;
+      sessionStorage.setItem('ownerCode',mine);
+      location.href='owner.html';
+      return;
     }
-    if(pin===mine) wrong();
+    if(r.error && /Too many/i.test(r.error.message||'')){ if(!quiet) wrong('Too many attempts. Try again in a few minutes.'); return; }
   }
+  if(!quiet && pin===mine) wrong();
 }
 draw();
 </script></body></html>

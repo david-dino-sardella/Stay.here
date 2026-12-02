@@ -17,7 +17,7 @@ details.sec .sb{padding:0 22px 22px}
 .pick button{aspect-ratio:1;border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;padding:0;transition:transform .2s var(--pop),background .2s}.pick button:hover{transform:scale(1.1);background:rgba(255,255,255,.18)}.pick button.sel{border-color:var(--lime);background:rgba(212,255,0,.2);box-shadow:0 0 0 3px rgba(212,255,0,.2)}.pick img{width:70%;height:70%;object-fit:contain}
 .tg{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1);font-weight:600;font-size:14px}.tg em{font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.16);border-radius:99px;padding:3px 10px;margin-left:auto}.tg.off{opacity:.55}
 .lrow{display:grid;grid-template-columns:1fr 1.4fr 40px;gap:8px;margin-top:8px}.lrow button{border-radius:12px;border:1px solid var(--glass-b);background:transparent;color:#fff;cursor:pointer;font-size:18px}
-.savebar{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;margin-top:6px}.savebar .in{display:flex;align-items:center;gap:14px;background:rgba(14,7,60,.92);border:1px solid var(--glass-b);border-radius:999px;padding:8px 8px 8px 22px;backdrop-filter:blur(12px);box-shadow:0 14px 34px rgba(0,0,0,.4)}.savebar .btn{margin:0;width:auto;padding:12px 26px}.savebar .msg{flex:1;font-size:14px;font-weight:600}
+.ststat{font-size:13px;font-weight:700;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap;transition:opacity .4s ease,background .3s ease,color .3s ease;opacity:0}.ststat.show{opacity:1}.ststat.ok{background:rgba(212,255,0,.18);color:var(--lime)}.ststat.err{background:var(--danger);color:#fff;white-space:normal;max-width:240px}
 .tabs{display:flex;gap:6px;background:rgba(255,255,255,.08);border-radius:99px;padding:4px;margin-bottom:12px}.tabs button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px;cursor:pointer;transition:background .25s}.tabs button.on{background:var(--lime);color:var(--night)}
 input[type=range]{padding:0;height:6px;accent-color:#d4ff00}
 select{appearance:none;-webkit-appearance:none}
@@ -26,9 +26,9 @@ textarea{min-height:90px;resize:vertical}
 </head>
 <body>
 <div class='wrap mid'>
-<div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='company.html'>Back to dashboard</a></div></div>
+<div class='topbar'><div id='logoA'></div><div><span class='ststat' id='st'></span><a class='btn ghost' href='company.html'>Back to dashboard</a></div></div>
 <h1>Settings</h1>
-<p class='muted' id='bizSub' style='margin:0 0 20px'>Design your loyalty card and join page.</p>
+<p class='muted' id='bizSub' style='margin:0 0 20px'>Design your loyalty card and join page. Everything saves by itself.</p>
 <div id='gate' class='glass' style='display:none;text-align:center;max-width:400px;margin:0 auto'>
 <h2 id='gTitle'></h2><p class='muted' id='gSub'></p>
 <div class='dots' id='dotsEl'></div><div id='gMsg'></div><div class='keys' id='keys'></div>
@@ -94,7 +94,6 @@ textarea{min-height:90px;resize:vertical}
 <label style='margin-top:16px'>Preview with <b id='pvN'>3</b> stamps</label><input type='range' id='pvR' min='0' max='10' value='3'>
 <p class='hint' id='pvHint'></p></div></div>
 </div>
-<div class='savebar'><div class='in'><span class='msg' id='saveMsg'>Changes show in the preview right away. Save to publish.</span><button class='btn' id='saveAll' type='button'>Save changes</button></div></div>
 </div>
 </div>
 <script>
@@ -102,21 +101,21 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
-let mode='enter', buf='', first=null, adminPin=null;
+let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null;
+const LK='stay_apl_'+(sessionStorage.getItem('companySlug')||'x');
 const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],terms:'',support:'',wallet:detectWallet(),pv:3};
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
-const $ = s => document.querySelector(s);
-const CL={need:[1,50],initial:[0,49],daily:[1,20],bday:[1,365]};
+function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
 const PRE=[['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
 presets.innerHTML=PRE.map((p,i)=>`<button type='button' class='preset' data-i='${i}' aria-label='Palette ${i+1}' style='background:linear-gradient(135deg,${p[0]} 0 45%,${p[1]} 45% 70%,${p[2]} 70%)'></button>`).join('');
 presets.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.i];S.primary=p[0].toLowerCase();S.secondary=p[1].toLowerCase();S.accent=p[2].toLowerCase();S.cardColor=S.primary;sync();render()};
 function sync(){document.querySelectorAll('[data-k]').forEach(el=>{const v=S[el.dataset.k];if(v!==undefined&&document.activeElement!==el)el.value=v})}
 function clampAll(){S.need=Math.min(50,Math.max(1,S.need|0));S.initial=Math.min(Math.max(0,S.need-1),Math.max(0,S.initial|0));S.daily=Math.min(20,Math.max(1,S.daily|0));S.bday=Math.min(365,Math.max(1,S.bday|0))}
+function clampSoft(){if(S.need<1)S.need=1;if(S.need>50)S.need=50;if(S.initial>=S.need)S.initial=S.need-1}
 document.querySelectorAll('[data-k]').forEach(el=>{
   el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='number'?(parseInt(el.value,10)||0):el.value;if(el.type==='number'&&(k==='need'||k==='initial'))clampSoft();render()});
   el.addEventListener('change',()=>{clampAll();sync();render()});
 });
-function clampSoft(){if(S.need<1)S.need=1;if(S.need>50)S.need=50;if(S.initial>=S.need)S.initial=S.need-1}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st;S[k]=(S[k]|0)+(+b.dataset.d);clampAll();sync();render()});
 function picker(hostId,qId,key,allowNone){
   const host=document.getElementById(hostId),q=document.getElementById(qId);
@@ -128,23 +127,22 @@ function picker(hostId,qId,key,allowNone){
   return draw}
 const draw1=picker('pk1','q1','icon',false),draw2=picker('pk2','q2','finalIcon',true);
 function fit(file,w,h,cover,type,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');let cw,ch;if(cover){cw=w;ch=h}else{const k=Math.min(1,w/im.width,h/im.height);cw=Math.max(1,Math.round(im.width*k));ch=Math.max(1,Math.round(im.height*k))}c.width=cw;c.height=ch;const x=c.getContext('2d');if(cover){const k=Math.max(cw/im.width,ch/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh)}else x.drawImage(im,0,0,cw,ch);res(c.toDataURL(type,q))};im.onerror=()=>rej(new Error('read'));im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
-fLogo.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let d=await fit(f,360,360,false,'image/png');if(d.length>280000)d=await fit(f,360,360,false,'image/webp',.85);if(d.length>290000)return say(saveMsgBox(),false,'That logo is too detailed.');S.logo=d;render()}catch(x){say(saveMsgBox(),false,'We could not read that image.')}};
-fBg.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.bg=await fit(f,1140,435,true,'image/jpeg',.82);render()}catch(x){say(saveMsgBox(),false,'We could not read that image.')}};
+fLogo.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let d=await fit(f,360,360,false,'image/png');if(d.length>280000)d=await fit(f,360,360,false,'image/webp',.85);if(d.length>290000)return status('That logo is too detailed','err');S.logo=d;render()}catch(x){status('We could not read that image','err')}};
+fBg.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.bg=await fit(f,1140,435,true,'image/jpeg',.82);render()}catch(x){status('We could not read that image','err')}};
 fIcon.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.icon=await fit(f,128,128,false,'image/png');draw1();render()}catch(x){}};
 rmLogo.onclick=()=>{S.logo=null;fLogo.value='';render()};rmBg.onclick=()=>{S.bg=null;fBg.value='';render()};
-function saveMsgBox(){const d=document.createElement('div');saveMsg.innerHTML='';saveMsg.appendChild(d);return d}
 function listUI(id,key,a,b,max,addBtn){
   const box=document.getElementById(id);
   function draw(){box.innerHTML=S[key].map((r,i)=>`<div class='lrow'><input data-i='${i}' data-f='0' placeholder='${a}' value='${esc(r[0])}' maxlength='40'><input data-i='${i}' data-f='1' placeholder='${b}' value='${esc(r[1])}' maxlength='200'><button type='button' data-x='${i}' aria-label='Remove'>×</button></div>`).join('');addBtn.style.display=S[key].length>=max?'none':'inline-flex'}
-  box.oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;S[key][+i][+e.target.dataset.f]=e.target.value};
-  box.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;S[key].splice(+x.dataset.x,1);draw()};
+  box.oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;S[key][+i][+e.target.dataset.f]=e.target.value;queueSave()};
+  box.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;S[key].splice(+x.dataset.x,1);draw();queueSave()};
   addBtn.onclick=()=>{if(S[key].length<max){S[key].push(['','']);draw()}};
   return draw}
 const drawLinks=listUI('links','links','Label','https://...',3,addLink),drawBacks=listUI('backs','back','Title','Text',4,addBack);
-function setWallet(w){S.wallet=w;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));render()}
+function setWallet(w){S.wallet=w;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));render(false)}
 tabs.onclick=e=>{const b=e.target.closest('button');if(b)setWallet(b.dataset.w)};
-pvR.oninput=()=>{S.pv=+pvR.value;render()};
-function render(){
+pvR.oninput=()=>{S.pv=+pvR.value;render(false)};
+function render(save){
   clampSoft();
   const need=S.need,filled=Math.max(S.initial,Math.min(S.pv,need));
   pvR.max=need;pvN.textContent=Math.min(S.pv,need);
@@ -156,21 +154,46 @@ function render(){
   thumb.innerHTML='';if(S.logo){const i=new Image();i.src=S.logo;thumb.appendChild(i);dropT.textContent='Change logo';rmLogo.style.display='inline-flex'}else{thumb.textContent='+';dropT.textContent='Upload your logo';rmLogo.style.display='none'}
   bgThumb.innerHTML='';if(S.bg){const i=new Image();i.src=S.bg;bgThumb.appendChild(i);rmBg.style.display='inline-flex'}else{bgThumb.textContent='+';rmBg.style.display='none'}
   draw1();draw2();
+  if(save!==false)queueSave();
+}
+function queueSave(){if(!ready)return;status('Saving...');clearTimeout(timer);timer=setTimeout(doSave,900)}
+async function doSave(){
+  if(saving){again=true;return}
+  clampAll();
+  if(!S.reward.trim())return status('Add a reward name to save','err');
+  if(S.support&&!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(S.support.trim()))return status('Support email looks wrong','err');
+  const links=S.links.filter(l=>l[0].trim()&&l[1].trim());
+  if(links.some(l=>!/^https?:[/][/]/i.test(l[1].trim())))return status('Links must start with https://','err');
+  saving=true;
+  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),terms:S.terms,support:S.support.trim()};
+  let msg=null;
+  const a=await sb.rpc('company_branding_save',{p_pin:pin,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent});
+  if(a.error)msg=a.error.message;
+  else{
+    const b=await sb.rpc('company_loyalty_save',{p_pin:pin,p_admin:adminPin,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
+    if(b.error)msg=b.error.message;else if(!b.data||b.data.ok===false)msg='Admin PIN expired. Reload and enter it again.';
+  }
+  saving=false;
+  if(msg)status(msg,'err');else status('Saved','ok');
+  if(again){again=false;queueSave()}
 }
 function drawDots(){dotsEl.innerHTML=[0,1,2,3,4,5].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join('')}
+function target(){return mode==='enter'?(parseInt(localStorage.getItem(LK),10)||6):(first?first.length:0)}
 function setGate(){
-  if(mode==='create'){gTitle.textContent=first?'Repeat your new PIN':'Create your admin PIN';gSub.textContent=first?'Type the same PIN again.':'Choose 4 to 6 digits. You will use it each time you open settings.'}
-  else{gTitle.textContent='Admin PIN';gSub.textContent='Enter your admin PIN to open settings.'}
+  if(mode==='create'){gTitle.textContent=first?'Repeat your new PIN':'Create your admin PIN';gSub.textContent=first?'Type the same PIN again.':'Choose 4 to 6 digits, then tap the tick.'}
+  else{gTitle.textContent='Admin PIN';gSub.textContent='Enter your admin PIN. It opens by itself.'}
   buf='';drawDots();
 }
 keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
-keys.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k2;gMsg.innerHTML='';if(k==='⌫')buf=buf.slice(0,-1);else if(k==='✓')return submit();else if(buf.length<6)buf+=k;drawDots()};
-function showPanel(){gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks()}
+keys.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k2;gMsg.innerHTML='';if(k==='⌫')buf=buf.slice(0,-1);else if(k==='✓')return submit();else if(buf.length<6)buf+=k;drawDots();const t=target();if(t&&buf.length===t&&k!=='⌫')submit()};
+document.addEventListener('keydown',e=>{if(gate.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(/^[0-9]$/.test(e.key)&&buf.length<6){gMsg.innerHTML='';buf+=e.key;drawDots();const t=target();if(t&&buf.length===t)submit()}else if(e.key==='Backspace'){buf=buf.slice(0,-1);drawDots()}else if(e.key==='Enter')submit()});
+function showPanel(){gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks();ready=true}
 async function unlock(){
-  const {data,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:buf});
+  const mine=buf;
+  const {data,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});
   if(error){say(gMsg,false,error.message);buf='';drawDots();return}
   if(!data.ok){say(gMsg,false,'Wrong admin PIN');buf='';drawDots();return}
-  adminPin=buf;showPanel();
+  adminPin=mine;localStorage.setItem(LK,String(mine.length));showPanel();
 }
 async function submit(){
   if(buf.length<4){say(gMsg,false,'Use 4 to 6 digits');return}
@@ -181,43 +204,26 @@ async function submit(){
   if(error){first=null;setGate();say(gMsg,false,error.message);return}
   mode='enter';return unlock();
 }
-async function saveAll(){
-  clampAll();
-  if(!S.reward.trim())return say(saveMsgBox(),false,'Add a reward name first.');
-  if(S.support&&!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(S.support))return say(saveMsgBox(),false,'The support email does not look right.');
-  const links=S.links.filter(l=>l[0].trim()&&l[1].trim());
-  if(links.some(l=>!/^https?:[/][/]/i.test(l[1].trim())))return say(saveMsgBox(),false,'Links must start with https://');
-  saveAll_.disabled=true;
-  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),terms:S.terms,support:S.support.trim()};
-  const a=await sb.rpc('company_branding_save',{p_pin:pin,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent});
-  if(a.error){saveAll_.disabled=false;return say(saveMsgBox(),false,a.error.message)}
-  const b=await sb.rpc('company_loyalty_save',{p_pin:pin,p_admin:adminPin,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
-  saveAll_.disabled=false;
-  if(b.error)return say(saveMsgBox(),false,b.error.message);
-  if(!b.data||b.data.ok===false)return say(saveMsgBox(),false,'Your admin PIN is no longer valid. Reopen settings.');
-  say(saveMsgBox(),true,'Saved. Your join page and card are live.');
-}
-const saveAll_=document.getElementById('saveAll');saveAll_.onclick=saveAll;
 async function changePin(){
   const n=nPin.value.trim();
   const {data,error}=await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:n,p_current:cPin.value.trim()});
   if(error)return say(pMsg,false,error.message);
   if(!data||data.ok===false)return say(pMsg,false,'Current PIN is wrong');
-  adminPin=n;cPin.value='';nPin.value='';say(pMsg,true,'Admin PIN changed.');
+  adminPin=n;localStorage.setItem(LK,String(n.length));cPin.value='';nPin.value='';say(pMsg,true,'Admin PIN changed.');
 }
 (async()=>{
-  const st=await sb.rpc('company_settings_status',{p_pin:pin});
-  if(st.error){location.href='businesses.html';return}
+  const st0=await sb.rpc('company_settings_status',{p_pin:pin});
+  if(st0.error){location.href='businesses.html';return}
   const r=await sb.rpc('company_card_get',{p_pin:pin});
   if(r.error){location.href='businesses.html';return}
   const d=r.data,c=d.card||{};
-  S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page.';
+  S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
   S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
   S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
   S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.terms=c.terms||'';S.support=c.support||'';
   if(d.program){S.need=d.program.visits_required;S.reward=d.program.reward_name;S.bday=d.program.birthday_reward_days;S.daily=d.program.daily_visit_limit}
   S.pv=Math.min(3,S.need);
-  mode=st.data.admin_pin_set?'enter':'create';
+  mode=st0.data.admin_pin_set?'enter':'create';
   gate.style.display='block';setGate();
 })();
 </script></body></html>
