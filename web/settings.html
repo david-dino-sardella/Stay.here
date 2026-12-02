@@ -22,6 +22,7 @@ details.sec .sb{padding:0 22px 22px}
 input[type=range]{padding:0;height:6px;accent-color:#d4ff00}
 select{appearance:none;-webkit-appearance:none}
 textarea{min-height:90px;resize:vertical}
+.flink{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:16px}
 </style>
 </head>
 <body>
@@ -32,6 +33,7 @@ textarea{min-height:90px;resize:vertical}
 <div id='gate' class='glass' style='display:none;text-align:center;max-width:400px;margin:0 auto'>
 <h2 id='gTitle'></h2><p class='muted' id='gSub'></p>
 <div class='dots' id='dotsEl'></div><div id='gMsg'></div><div class='keys' id='keys'></div>
+<button class='flink' id='forgot' type='button' style='display:none'>Forgot PIN? Ask for a reset</button>
 </div>
 <div id='panel' style='display:none'>
 <div class='cols'>
@@ -186,6 +188,12 @@ function press(k){gMsg.innerHTML='';if(k==='⌫'){buf=buf.slice(0,-1);drawDots()
 keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
 keys.onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k2)};
 document.addEventListener('keydown',e=>{if(gate.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
+forgot.onclick=async()=>{
+  forgot.disabled=true;
+  const {error}=await sb.rpc('company_request_admin_reset',{p_pin:pin});
+  if(error){forgot.disabled=false;return say(gMsg,false,error.message)}
+  forgot.style.display='none';say(gMsg,true,'Reset requested. We will let you know when it is approved.');
+};
 function showPanel(){gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks();ready=true}
 async function unlock(){
   const mine=buf;
@@ -224,5 +232,6 @@ async function changePin(){
   S.pv=Math.min(3,S.need);
   mode=st0.data.admin_pin_set?'enter':'create';
   gate.style.display='block';setGate();
+  if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='inline-block'}}
 })();
 </script></body></html>
