@@ -103,7 +103,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
-let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null;
+let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
 const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],terms:'',support:'',wallet:detectWallet(),pv:3};
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
@@ -148,7 +148,9 @@ function render(save){
   const need=S.need,filled=Math.max(S.initial,Math.min(S.pv,need));
   pvR.max=need;pvN.textContent=Math.min(S.pv,need);
   ovr.textContent=`${need} stamp${need===1?'':'s'}, 1 reward`;
-  const o=p=>({platform:p,name:S.name,logo:S.logo,color:S.cardColor,text:S.textColor,bg:S.bg,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,need,filled,reward:S.reward||'Your reward',label:S.label||'Loyalty card',holder:'Sam'});
+  const join=bizId?`https://stay-here.saveaseat.workers.dev/customer.html?biz=${bizId}`:'';
+  const qr=join?`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`:null;
+  const o=p=>({platform:p,name:S.name,logo:S.logo,color:S.cardColor,text:S.textColor,bg:S.bg,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,need,filled,reward:S.reward||'Your reward',label:S.label||'Loyalty card',holder:'Sam',qr});
   const ps=S.wallet==='both'?['apple','google']:[S.wallet];
   pvBox.innerHTML=ps.map(p=>`<p class='wtag'>${p==='apple'?'Apple Wallet':'Google Wallet'}</p>${passHTML(o(p))}`).join('');
   pvHint.textContent=`Detected on this device: ${detectWallet()==='both'?'computer (both shown)':detectWallet()==='apple'?'Apple device':'Android device'}. The preview approximates each wallet.`;
@@ -224,6 +226,7 @@ async function changePin(){
   const r=await sb.rpc('company_card_get',{p_pin:pin});
   if(r.error){location.href='businesses.html';return}
   const d=r.data,c=d.card||{};
+  bizId=d.id||null;
   S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
   S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
   S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
