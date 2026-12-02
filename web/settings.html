@@ -6,12 +6,10 @@
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script><script src='pass.js'></script>
 <style>
-details.sec{padding:0}details.sec>summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;gap:12px;font-weight:900;text-transform:uppercase;letter-spacing:-.03em;font-size:18px}
-details.sec>summary::-webkit-details-marker{display:none}
-details.sec>summary::after{content:'+';margin-left:auto;font-size:22px;transition:transform .3s var(--pop)}
-details.sec[open]>summary::after{transform:rotate(45deg)}
-details.sec>summary .n{font-size:12px;color:var(--lime);letter-spacing:.08em}
-details.sec .sb{padding:0 22px 22px}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.hub .glass{margin:0}
+.card h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:17px}
+.card h3 .n{font-size:11px;color:var(--lime);letter-spacing:.1em;font-weight:800}
 .step{display:flex;align-items:center;gap:8px}.step input{text-align:center;font-weight:700;font-size:18px;padding:12px 6px}.step button{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:22px;cursor:pointer;transition:transform .2s var(--pop),background .2s}.step button:hover{background:rgba(255,255,255,.2);transform:scale(1.08)}.step button:active{transform:scale(.92)}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin-top:10px;max-height:196px;overflow:auto;padding:2px}
 .pick button{aspect-ratio:1;border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;padding:0;transition:transform .2s var(--pop),background .2s}.pick button:hover{transform:scale(1.1);background:rgba(255,255,255,.18)}.pick button.sel{border-color:var(--lime);background:rgba(212,255,0,.2);box-shadow:0 0 0 3px rgba(212,255,0,.2)}.pick img{width:70%;height:70%;object-fit:contain}
@@ -23,6 +21,7 @@ input[type=range]{padding:0;height:6px;accent-color:#d4ff00}
 select{appearance:none;-webkit-appearance:none}
 textarea{min-height:90px;resize:vertical}
 .flink{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:16px}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}.sticky{position:static;order:-1}}
 </style>
 </head>
 <body>
@@ -37,14 +36,14 @@ textarea{min-height:90px;resize:vertical}
 </div>
 <div id='panel' style='display:none'>
 <div class='cols'>
-<div>
-<details class='sec glass' open><summary><span class='n'>01</span>Basic information</summary><div class='sb'>
+<div class='hub'>
+<div class='glass card'><h3><span class='n'>01</span>Card basics</h3>
 <label>Card identifier</label><input data-k='label' maxlength='30' placeholder='Card #1'>
 <div class='row'><div><label>Loyalty card type</label><select data-k='type'><option value='stamp'>Stamp</option><option disabled>Points (coming soon)</option><option disabled>Cashback (coming soon)</option></select></div>
 <div><label>Card language</label><select data-k='lang'><option value='en'>English</option><option value='es'>Español</option><option value='de'>Deutsch</option><option value='fr'>Français</option><option value='it'>Italiano</option></select></div></div>
 <p class='hint'>Language is saved now. Translated customer pages are coming soon.</p>
-</div></details>
-<details class='sec glass' open><summary><span class='n'>02</span>Appearance</summary><div class='sb'>
+</div>
+<div class='glass card'><h3><span class='n'>02</span>Brand</h3>
 <label>Logo</label>
 <label class='drop' for='fLogo' style='margin:0'><span class='thumb' id='thumb'>+</span><span><b id='dropT'>Upload your logo</b><span class='muted'>PNG, JPG or SVG. Resized for you.</span></span></label>
 <input type='file' id='fLogo' accept='image/*'>
@@ -54,17 +53,18 @@ textarea{min-height:90px;resize:vertical}
 <label class='drop' for='fBg' style='margin:0'><span class='thumb' id='bgThumb'>+</span><span><b id='bgT'>Click to change background</b><span class='muted'>Cropped to fit the card strip.</span></span></label>
 <input type='file' id='fBg' accept='image/*'>
 <button class='btn ghost sm' id='rmBg' style='display:none;margin-top:10px' type='button'>Remove background</button>
-<div class='divider'></div>
-<label>Join page palette</label><div class='presets' id='presets'></div>
+</div>
+<div class='glass card'><h3><span class='n'>03</span>Join page colours</h3>
+<label>Quick palettes</label><div class='presets' id='presets'></div>
 <div class='colors' style='margin-top:14px'><div><label style='margin-top:0'>Main</label><input type='color' data-k='primary'></div><div><label style='margin-top:0'>Second</label><input type='color' data-k='secondary'></div><div><label style='margin-top:0'>Button</label><input type='color' data-k='accent'></div></div>
-</div></details>
-<details class='sec glass' open><summary><span class='n'>03</span>Stamps</summary><div class='sb'>
+</div>
+<div class='glass card'><h3><span class='n'>04</span>Stamps</h3>
 <label>Default stamp icon</label>
 <input id='q1' placeholder='Search icons ...'><div class='pick' id='pk1'></div>
 <label class='drop' for='fIcon' style='margin-top:12px'><span class='thumb'>↑</span><span><b>Upload your own icon</b><span class='muted'>Square images work best.</span></span></label><input type='file' id='fIcon' accept='image/*'>
 <label>Stamp background colour</label><input type='color' data-k='stampBg'>
-</div></details>
-<details class='sec glass' open><summary><span class='n'>04</span>Rewards</summary><div class='sb'>
+</div>
+<div class='glass card'><h3><span class='n'>05</span>Rewards</h3>
 <p style='font-weight:700;margin:0 0 4px' id='ovr'></p>
 <div class='row'><div><label>Initial stamps</label><div class='step'><button type='button' data-st='initial' data-d='-1'>−</button><input type='number' data-k='initial' inputmode='numeric'><button type='button' data-st='initial' data-d='1'>+</button></div></div>
 <div><label>Stamps needed for a reward</label><div class='step'><button type='button' data-st='need' data-d='-1'>−</button><input type='number' data-k='need' inputmode='numeric'><button type='button' data-st='need' data-d='1'>+</button></div></div></div>
@@ -76,25 +76,26 @@ textarea{min-height:90px;resize:vertical}
 <div class='divider'></div>
 <div class='row'><div><label>Max stamps per day</label><div class='step'><button type='button' data-st='daily' data-d='-1'>−</button><input type='number' data-k='daily' inputmode='numeric'><button type='button' data-st='daily' data-d='1'>+</button></div></div>
 <div><label>Birthday reward valid (days)</label><div class='step'><button type='button' data-st='bday' data-d='-1'>−</button><input type='number' data-k='bday' inputmode='numeric'><button type='button' data-st='bday' data-d='1'>+</button></div></div></div>
-</div></details>
-<details class='sec glass'><summary><span class='n'>05</span>Advanced settings</summary><div class='sb'>
+</div>
+<div class='glass card'><h3><span class='n'>06</span>Advanced</h3>
 <div class='tg off'>Enable card expiration<em>Soon</em></div><div class='tg off'>Enable expiration of stamps<em>Soon</em></div><div class='tg off'>Enable tier program<em>Soon</em></div><div class='tg off'>Enable referral program<em>Soon</em></div><div class='tg off'>Enable feedback and reviews<em>Soon</em></div>
 <label style='margin-top:16px'>External links (up to 3)</label><div id='links'></div><button class='btn ghost sm' type='button' id='addLink' style='margin-top:10px'>+ Add link</button>
 <label style='margin-top:16px'>Custom back fields (up to 4)</label><div id='backs'></div><button class='btn ghost sm' type='button' id='addBack' style='margin-top:10px'>+ Add field</button>
 <label style='margin-top:16px'>Terms of service</label><textarea data-k='terms' maxlength='3000' placeholder='Write your terms here. Customers see them under their card.'></textarea>
 <label>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
-</div></details>
-<details class='sec glass' id='secSec'><summary><span class='n'>06</span>Security</summary><div class='sb'>
+</div>
+<div class='glass card' id='secSec'><h3><span class='n'>07</span>Security</h3>
 <div class='row'><div><label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div>
 <div><label>New PIN (4 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div></div>
 <button class='btn ghost' type='button' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div>
-</div></details>
+</div>
 </div>
 <div class='sticky'><div class='glass'><p class='eyebrow'>Live preview</p><h3 style='margin-bottom:12px'>Wallet card</h3>
 <div class='tabs' id='tabs'><button data-w='apple'>Apple</button><button data-w='google'>Google</button><button data-w='both'>Both</button></div>
 <div id='pvBox'></div>
 <label style='margin-top:16px'>Preview with <b id='pvN'>3</b> stamps</label><input type='range' id='pvR' min='0' max='10' value='3'>
 <p class='hint' id='pvHint'></p></div></div>
+</div>
 </div>
 </div>
 </div>
@@ -247,9 +248,7 @@ function applyCard(d){
   if(st0.error){location.href='businesses.html';return}
   const r=await sb.rpc('company_card_get',{p_pin:pin});
   if(r.error){location.href='businesses.html';return}
-  const d=r.data;
-  d.id=bizId;
-  applyCard(d);
+  applyCard(r.data);
   mode=st0.data.admin_pin_set?'enter':'create';
   gate.style.display='block';setGate();
   if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='inline-block'}}
