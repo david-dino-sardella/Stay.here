@@ -27,7 +27,7 @@ textarea{min-height:90px;resize:vertical}
 </head>
 <body>
 <div class='wrap wide'>
-<div class='topbar'><div id='logoA'></div><div><span class='ststat' id='st'></span><a class='btn ghost' href='company.html'>Back to dashboard</a></div></div>
+<div class='topbar'><div id='logoA'></div><div><span class='ststat' id='st'></span><a class='btn ghost' id='backBtn' href='company.html'>Back to dashboard</a></div></div>
 <h1>Settings</h1>
 <p class='muted' id='bizSub' style='margin:0 0 20px'>Design your loyalty card and join page. Everything saves by itself.</p>
 <div id='gate' class='glass' style='display:none;text-align:center;max-width:400px;margin:0 auto'>
@@ -84,7 +84,7 @@ textarea{min-height:90px;resize:vertical}
 <label style='margin-top:16px'>Terms of service</label><textarea data-k='terms' maxlength='3000' placeholder='Write your terms here. Customers see them under their card.'></textarea>
 <label>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
 </div></details>
-<details class='sec glass'><summary><span class='n'>06</span>Security</summary><div class='sb'>
+<details class='sec glass' id='secSec'><summary><span class='n'>06</span>Security</summary><div class='sb'>
 <div class='row'><div><label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div>
 <div><label>New PIN (4 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div></div>
 <button class='btn ghost' type='button' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div>
@@ -100,8 +100,9 @@ textarea{min-height:90px;resize:vertical}
 </div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const tok = new URLSearchParams(location.search).get('token');
 const pin = sessionStorage.getItem('companyPin');
-if(!pin) location.href='businesses.html';
+if(!pin && !tok) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
 let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
 const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],terms:'',support:'',wallet:detectWallet(),pv:3};
@@ -170,11 +171,16 @@ async function doSave(){
   saving=true;
   const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),terms:S.terms,support:S.support.trim()};
   let msg=null;
-  const a=await sb.rpc('company_branding_save',{p_pin:pin,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent});
-  if(a.error)msg=a.error.message;
-  else{
-    const b=await sb.rpc('company_loyalty_save',{p_pin:pin,p_admin:adminPin,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
-    if(b.error)msg=b.error.message;else if(!b.data||b.data.ok===false)msg='Admin PIN expired. Reload and enter it again.';
+  if(tok){
+    const t=await sb.rpc('company_settings_token_save',{p_token:tok,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
+    if(t.error)msg=t.error.message;
+  }else{
+    const a=await sb.rpc('company_branding_save',{p_pin:pin,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent});
+    if(a.error)msg=a.error.message;
+    else{
+      const b=await sb.rpc('company_loyalty_save',{p_pin:pin,p_admin:adminPin,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
+      if(b.error)msg=b.error.message;else if(!b.data||b.data.ok===false)msg='Admin PIN expired. Reload and enter it again.';
+    }
   }
   saving=false;
   if(msg)status(msg,'err');else status('Saved','ok');
@@ -220,12 +226,8 @@ async function changePin(){
   if(!data||data.ok===false)return say(pMsg,false,'Current PIN is wrong');
   adminPin=n;cPin.value='';nPin.value='';say(pMsg,true,'Admin PIN changed.');
 }
-(async()=>{
-  const st0=await sb.rpc('company_settings_status',{p_pin:pin});
-  if(st0.error){location.href='businesses.html';return}
-  const r=await sb.rpc('company_card_get',{p_pin:pin});
-  if(r.error){location.href='businesses.html';return}
-  const d=r.data,c=d.card||{};
+function applyCard(d){
+  const c=d.card||{};
   bizId=d.id||null;
   S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
   S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
@@ -233,6 +235,21 @@ async function changePin(){
   S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.terms=c.terms||'';S.support=c.support||'';
   if(d.program){S.need=d.program.visits_required;S.reward=d.program.reward_name;S.bday=d.program.birthday_reward_days;S.daily=d.program.daily_visit_limit}
   S.pv=Math.min(3,S.need);
+}
+(async()=>{
+  if(tok){
+    backBtn.href='owner.html';backBtn.textContent='Back to owner';secSec.style.display='none';
+    const t=await sb.rpc('company_settings_token_status',{p_token:tok});
+    if(t.error){document.body.innerHTML=`<div class='wrap'><h1>Link expired</h1><p class='muted'>${esc(t.error.message)}</p><a class='btn' href='owner.html'>Back to owner</a></div>`;return}
+    applyCard(t.data);showPanel();return;
+  }
+  const st0=await sb.rpc('company_settings_status',{p_pin:pin});
+  if(st0.error){location.href='businesses.html';return}
+  const r=await sb.rpc('company_card_get',{p_pin:pin});
+  if(r.error){location.href='businesses.html';return}
+  const d=r.data;
+  d.id=bizId;
+  applyCard(d);
   mode=st0.data.admin_pin_set?'enter':'create';
   gate.style.display='block';setGate();
   if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='inline-block'}}
