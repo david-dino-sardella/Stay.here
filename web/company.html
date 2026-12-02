@@ -8,7 +8,7 @@
 </head>
 <body>
 <div id='app' class='wrap wide'>
-<div class='topbar'><div id='logoA'></div><div><button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
+<div class='topbar'><div id='logoA'></div><div><span class='pill' id='planPill'></span> <button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
 <h1 id='bizName'></h1>
 <div class='grid4'>
 <div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
@@ -16,7 +16,7 @@
 <div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRed'>0</div></div>
 <div class='glass'><div class='muted'>Birthdays (30 days)</div><div class='stat' id='sBday'>0</div></div>
 </div>
-<div class='glass'>
+<div class='glass' id='secStaff'>
 <h2>Staff counter</h2>
 <div class='row'>
 <div><label>Card code</label><input id='cardCode' placeholder='6 digits' inputmode='numeric' maxlength='6' oninput='check()'></div>
@@ -25,16 +25,16 @@
 </div>
 <div id='cardInfo'></div><div id='result'></div>
 </div>
-<div class='glass'>
+<div class='glass' id='secMembers'>
 <h2>Members</h2>
 <input id='q' placeholder='Search by name' oninput='renderMembers()'>
 <table><thead><tr><th>Parent</th><th>Child</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
 </div>
-<div class='glass'>
+<div class='glass' id='secProgram'>
 <h2>Loyalty program</h2>
 <div id='programInfo' class='muted'></div>
 </div>
-<div class='glass'>
+<div class='glass' id='secMessages'>
 <h2>Messages</h2>
 <table><thead><tr><th>Title</th><th>Status</th></tr></thead><tbody id='camps'></tbody></table>
 </div>
@@ -46,11 +46,24 @@ if(!pin) location.href='businesses.html';
 let overview=null;
 logoA.innerHTML = logo('Company');
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
+function lock(el,on,label){
+  el.classList.toggle('locked',on);
+  const old=el.querySelector('.lockmsg'); if(old) old.remove();
+  if(on) el.insertAdjacentHTML('beforeend',`<div class='lockmsg'><div class='ic'>\u{1F512}</div><div>${esc(label)}</div></div>`);
+}
+function applyPlan(plan){
+  planPill.textContent = plan ? plan.charAt(0).toUpperCase()+plan.slice(1) : 'No plan';
+  planPill.classList.toggle('lime',!!plan);
+  const none='Not included. No plan is active for this business.';
+  lock(secStaff,!plan,none); lock(secMembers,!plan,none); lock(secProgram,!plan,none);
+  lock(secMessages,plan!=='plus',plan?'Included in the Plus plan':none);
+}
 async function load(){
   const {data,error} = await sb.rpc('company_overview',{p_pin:pin});
   if(error){document.body.innerHTML=`<div class='wrap'><h1>Session expired</h1><p class='muted'>${esc(error.message)}</p><a class='btn' href='businesses.html'>Sign in again</a></div>`;return}
   overview=data;
   bizName.textContent=data.business.name;
+  applyPlan(data.plan||null);
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
   programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';
   camps.innerHTML=(data.campaigns||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
