@@ -67,10 +67,10 @@ async function applyPlan(plan,animate){
   items.forEach(([el,ok,label])=>lock(el,true,label));
   if(!animate){ items.forEach(([el,ok])=>{ if(ok){ el.classList.remove('locked'); const m=el.querySelector('.lockmsg'); if(m) m.remove(); el.onclick=null; } }); return; }
   animating=true;
+  sb.rpc('company_mark_unlock_seen',{p_pin:pin});
   await new Promise(r=>setTimeout(r,700));
   for(const [el,ok] of items){ if(ok){ await unlockAnim(el); await new Promise(r=>setTimeout(r,250)); } }
   animating=false;
-  sb.rpc('company_mark_unlock_seen',{p_pin:pin});
 }
 async function load(){
   const {data,error} = await sb.rpc('company_overview',{p_pin:pin});
