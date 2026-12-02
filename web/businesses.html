@@ -1,33 +1,33 @@
 <!DOCTYPE html>
 <html lang='en'><head>
-<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <title>Company sign in</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 </head>
 <body><div class='wrap'>
-<div id='top'></div>
-<h1>Company<br>sign in</h1>
+<div class='topbar'><div id='top'></div></div>
+<div class='glass' style='text-align:center'>
+<h2>Company sign in</h2>
 <p class='muted'>Enter your PIN. It opens by itself.</p>
 <div class='dots' id='dots'></div>
 <div id='msg'></div>
 <div class='keys' id='keys'></div>
-<button class='btn ghost' id='enterBtn'>Enter</button>
+</div>
 </div>
 <script>
 document.getElementById('top').innerHTML = logo('Stay');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let pin = '', done = false, idle = null;
 const MAX = 8, MIN = 4;
-function draw(){ dots.innerHTML = Array.from({length:Math.max(4,pin.length)},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
+function draw(){ dots.innerHTML = Array.from({length:Math.max(6,pin.length)},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
 function add(k){ if(done||pin.length>=MAX) return; pin+=k; msg.innerHTML=''; draw(); tryLogin(false,false); clearTimeout(idle); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true),650); }
 function back(){ pin=pin.slice(0,-1); msg.innerHTML=''; draw(); clearTimeout(idle); }
 function clearPin(){ pin=''; msg.innerHTML=''; draw(); clearTimeout(idle); }
 function wrong(t){ msg.innerHTML=`<div class='banner err'>${t||'Wrong PIN'}</div>`; pin=''; draw(); }
-keys.innerHTML = [1,2,3,4,5,6,7,8,9,'C',0,'<'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
-keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='C') clearPin(); else if(k==='<') back(); else add(k); };
-enterBtn.onclick = () => { enterBtn.blur(); clearTimeout(idle); tryLogin(true,false); };
+keys.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k='${k}'>${k}</button>`).join('');
+keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='⌫') back(); else if(k==='✓'){ clearTimeout(idle); tryLogin(true,false); } else add(k); };
 document.addEventListener('keydown', e => {
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(/^[0-9]$/.test(e.key)) add(e.key);
