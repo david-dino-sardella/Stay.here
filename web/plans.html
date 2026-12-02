@@ -3,7 +3,7 @@
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Plans</title>
 <link rel='stylesheet' href='styles.css'>
-<style>.plan{transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s ease}.plan:hover{transform:scale(1.025);box-shadow:0 16px 40px rgba(8,2,60,.35)}.perk{padding:7px 0}.perk b{font-weight:600}.perk div{font-size:13px;color:var(--muted);margin-top:2px}@media (prefers-reduced-motion:reduce){.plan{transition:none}.plan:hover{transform:none}}</style>
+<style>.plan{transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s ease}.plan:hover{transform:scale(1.025);box-shadow:0 16px 40px rgba(8,2,60,.35)}.perk{padding:7px 0}.perk b{font-weight:600}.perk div{font-size:13px;color:var(--muted);margin-top:2px}.soon{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--lime);color:var(--night);vertical-align:middle}.per{font-size:15px;font-weight:600;margin-top:2px}.save{font-size:13px;color:var(--lime);font-weight:600;min-height:20px;margin-top:2px}@media (prefers-reduced-motion:reduce){.plan{transition:none}.plan:hover{transform:none}}</style>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 </head>
@@ -21,7 +21,19 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Plans');
-const LABEL = {birthday_reward:['Birthday rewards','A free treat for every child on their birthday, sent to them automatically.'],holiday_presets:['Holiday message presets','Ready-made messages for holidays, so you can reach your members in two taps.'],monthly_report:['Monthly report','A simple summary each month of your visits, new members and rewards.'],custom_messages:['Custom messages to your members','Write your own message and send it to your members whenever you like.'],automations:['Automations','Messages that send themselves, like a welcome or a "we miss you" nudge.'],email_campaigns:['Email campaigns','Send longer, nicely designed emails to your members, not just short messages.'],self_service_settings:['Self-service settings','Change your reward, the visits needed and your texts yourself, any time.']};
+const LABEL = {
+  birthday_reward:['Birthday rewards','A free treat for every child on their birthday, sent to them automatically.'],
+  holiday_presets:['Holiday message presets','Ready-made messages for holidays, so you can reach your members in two taps.'],
+  monthly_report:['Monthly report','A simple summary each month of your visits, new members and rewards.'],
+  unlimited_members:['Unlimited members and logins','Add as many members as you like and let your whole team sign in, at no extra cost.'],
+  custom_messages:['Custom messages to your members','Write your own message and send it to your members whenever you like.'],
+  automations:['Automations','Messages that send themselves, like a welcome or a "we miss you" nudge.'],
+  email_campaigns:['Email campaigns','Send longer, nicely designed emails to your members, not just short messages.'],
+  self_service_settings:['Self-service settings','Change your reward, the visits needed and your texts yourself, any time.'],
+  response_bot:['Response bot','An assistant that answers common questions from your members for you, day and night.',true],
+  assistance_24_7:['24/7 assistance','Help whenever you need it, any day of the week, including a hotline.']
+};
+const ORDER = Object.keys(LABEL);
 const eur = c => '\u20ac' + (c/100).toFixed(c%100?2:0);
 let billing='monthly', info=null;
 function render(){
@@ -29,15 +41,18 @@ function render(){
   aBtn.style.background = billing==='annual' ? 'var(--lime)' : ''; aBtn.style.color = billing==='annual' ? 'var(--night)' : '';
   const plans = info.plans||[]; let prev = [];
   cards.innerHTML = plans.map((p,i)=>{
-    const extra = p.features.filter(f=>!prev.includes(f)); const head = i>0 ? `Everything in ${esc(plans[i-1].name)} and:` : 'Includes:'; prev = p.features;
-    const price = billing==='monthly' ? `${eur(p.monthly_cents)}<span class='muted'> /month</span>` : `${eur(p.annual_cents)}<span class='muted'> /year</span>`;
-    const sub = billing==='annual' ? `<div class='muted'>about ${eur(Math.round(p.annual_cents/12))} per month</div>` : '<div class="muted">&nbsp;</div>';
+    const extra = p.features.filter(f=>!prev.includes(f)).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)); const head = i>0 ? `Everything in ${esc(plans[i-1].name)} and:` : 'Includes:'; prev = p.features;
+    const annual = billing==='annual';
+    const amt = eur(annual ? p.annual_cents : p.monthly_cents);
+    const per = annual ? 'per year' : 'per month';
+    const saveC = p.monthly_cents*12 - p.annual_cents;
+    const note = annual ? `About ${eur(Math.round(p.annual_cents/12))} a month. Save ${eur(saveC)} a year.` : '';
     let btn;
     if(info.current===p.code) btn = `<button class='btn' disabled>Your current plan</button>`;
     else if(info.pending && info.pending.plan===p.code) btn = `<button class='btn' disabled>Requested, waiting for approval</button>`;
     else btn = `<button class='btn' data-plan='${esc(p.code)}'>Request ${esc(p.name)}</button>`;
-    const perks = extra.map(f=>{ const l = LABEL[f]||[f,'']; return `<div class='perk'><b>\u2713 ${esc(l[0])}</b>${l[1]?`<div>${esc(l[1])}</div>`:''}</div>`; }).join('');
-    return `<div class='glass plan' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${price}</div>${sub}<div class='muted' style='margin:14px 0 8px'>${head}</div><div style='flex:1;margin-bottom:12px'>${perks}</div>${btn}</div>`;
+    const perks = extra.map(f=>{ const l = LABEL[f]||[f,'']; return `<div class='perk'><b>\u2713 ${esc(l[0])}</b>${l[2]?`<span class='soon'>Coming soon</span>`:''}${l[1]?`<div>${esc(l[1])}</div>`:''}</div>`; }).join('');
+    return `<div class='glass plan' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${amt}</div><div class='per'>${per}</div><div class='save'>${note}</div><div class='muted' style='margin:14px 0 8px'>${head}</div><div style='flex:1;margin-bottom:12px'>${perks}</div>${btn}</div>`;
   }).join('');
 }
 async function load(){
