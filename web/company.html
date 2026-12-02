@@ -62,6 +62,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Company');
+let overview=null, animating=false;
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 function lock(el,on,label){
@@ -143,5 +144,5 @@ async function loadBell(){
   badge.textContent=n; badge.style.display=n?'inline-flex':'none';
   bellPanel.innerHTML=items.join('')||`<div class='nt none'>No notifications</div>`;
 }
-load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20000);
+load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20_000);
 </script></body></html>
