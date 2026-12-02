@@ -29,7 +29,7 @@ if(!code) location.href='businesses.html';
 logoA.innerHTML = logo('Owner');
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
-const joinUrl = id => `https://stay-here.stay-here.workers.dev/customer.html?biz=${id}`;
+const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
 async function createBiz(){
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
