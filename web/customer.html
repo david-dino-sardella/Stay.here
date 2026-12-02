@@ -1,80 +1,128 @@
 <!DOCTYPE html>
 <html lang='en'><head>
-<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='theme-color' content='#481DFF'>
 <title>Join</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'><link href='https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;900&display=swap' rel='stylesheet'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script>
 <style>
-body{font-family:system-ui;margin:0;background:#6b2fb3;color:#fff;padding:20px;max-width:400px;margin:auto}
-input{width:100%;padding:12px;margin:6px 0 12px;border:0;border-radius:8px;box-sizing:border-box}
-button{width:100%;padding:14px;font-size:18px;border:0;border-radius:10px;background:#ffd23f;color:#1e1b4b;cursor:pointer}
-.card{background:#fff;color:#1e1b4b;border-radius:16px;padding:20px;margin-top:20px}
-.stamps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.stamp{width:40px;height:40px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:18px}
-.stamp.filled{background:#ffd23f}
-.powered{text-align:center;margin-top:24px;font-size:12px;opacity:.8}
-</style>
-</head>
+:root{--p:#481DFF;--s:#ff8a1f;--a:#D4FF00;--on-a:#0E0725;--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
+*{box-sizing:border-box}
+html{background:var(--p)}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--p),#fff 24%),transparent 60%),linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(26px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:440px;display:flex;flex-direction:column}
+#view{flex:1}
+.head{text-align:center;padding:10px 0 22px;animation:rise .7s var(--ease) both}
+.mark{width:88px;height:88px;margin:0 auto 14px;border-radius:28px;background:rgba(255,255,255,.96);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.28);font-weight:900;font-size:36px;color:var(--p)}
+.mark img{width:100%;height:100%;object-fit:contain;padding:11px}
+h1{font-size:clamp(26px,8vw,34px);font-weight:900;letter-spacing:-.04em;line-height:1;margin:0 0 8px;text-transform:uppercase}
+.sub{opacity:.88;font-size:15px;line-height:1.4;margin:0}
+.panel{background:rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:22px;animation:rise .7s .1s var(--ease) both}
+label.l{display:block;font-weight:600;font-size:13px;margin:0 0 6px;opacity:.9}
+.field{margin-bottom:14px}
+input.t{width:100%;padding:15px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px;outline:none;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
+input.t::placeholder{color:rgba(255,255,255,.55)}
+input.t:focus{border-color:var(--a);background:rgba(255,255,255,.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--a),transparent 80%)}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:13px;opacity:.92;margin:4px 0 18px;line-height:1.4}
+.check input{width:22px;height:22px;accent-color:var(--a);flex:none;margin:0}
+.btn{width:100%;border:0;border-radius:999px;padding:17px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--a);color:var(--on-a);transition:transform .25s var(--ease),box-shadow .25s ease,opacity .25s ease;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.28)}
+.btn:not(:disabled):active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);margin-top:12px}
+.btn:disabled{opacity:.6;cursor:default}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+.card{background:#fff;color:#14102e;border-radius:30px;padding:26px 22px 22px;box-shadow:0 26px 54px rgba(0,0,0,.32);animation:pop .7s var(--pop) both;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;inset:0 0 auto 0;height:9px;background:linear-gradient(90deg,var(--p),var(--s),var(--a))}
+.who{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#6b6786}
+.name{font-size:30px;font-weight:900;letter-spacing:-.04em;line-height:1;margin:4px 0 16px;word-break:break-word}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px;margin:4px 0 18px}
+.st{aspect-ratio:1;border-radius:18px;border:2px dashed #d9d5ee;display:flex;align-items:center;justify-content:center;color:#d9d5ee}
+.st.on{background:var(--p);border:0;color:var(--a);animation:stamp .55s var(--pop) both}
+.st svg{width:52%;height:52%}
+.bar{height:10px;border-radius:99px;background:#ece9f7;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--s));border-radius:99px;transition:width 1.1s var(--ease)}
+.msg{margin:14px 0 0;font-weight:600;font-size:15px;line-height:1.35}
+.msg.win{color:var(--p)}
+.codebox{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:13px 16px;border-radius:16px;background:#f4f2fc;font-size:13px;color:#6b6786}
+.codebox b{font-size:19px;letter-spacing:.22em;color:#14102e}
+.actions{margin-top:16px;animation:rise .7s .25s var(--ease) both}
+.link{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;display:block;margin:16px auto 0}
+.foot{text-align:center;margin-top:30px;font-size:12px;opacity:.85;letter-spacing:.02em}
+.foot b{font-weight:900;font-size:14px;letter-spacing:-.03em}.foot i{font-style:normal;color:var(--a)}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#14102e;color:#fff;padding:13px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .4s var(--pop);z-index:9;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.error{background:#FF4D6D;color:#fff;border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;margin:0 0 14px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes stamp{0%{transform:scale(.3) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
 <body>
-<div id='bizHead'></div>
-<div id='joinForm'>
-  <input id='parentName' placeholder='Parent name'>
-  <input id='childName' placeholder='Child name'>
-  <input id='email' type='email' placeholder='Email'>
-  <input id='phone' placeholder='Phone'>
-  <label><input type='checkbox' id='consent'> I agree to receive offers</label>
-  <button id='joinBtn' onclick='join()'>Join</button>
-</div>
-<div id='cardView' style='display:none'>
-  <div class='card'>
-    <h2 id='childNameOut'></h2>
-    <div class='stamps' id='stamps'></div>
-    <p id='rewardMsg'></p>
-    <button onclick="alert('Wallet pass coming soon')">Add to Wallet</button>
-  </div>
-</div>
-<div class='powered'>Powered by Stay.here</div>
+<main><div class='head' id='head'></div><div id='view'></div><div class='foot'>Powered by <b>stay<i>.</i>here</b></div></main>
+<div class='toast' id='toast'></div>
 <script>
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const bizId = new URLSearchParams(location.search).get('biz');
-if(!bizId){ document.body.innerHTML = "<h1>Missing business link</h1><p>This QR code is not linked to a business.</p>"; }
-async function loadBiz(){
-  const {data,error} = await sb.rpc('customer_business_info',{p_business_id:bizId});
-  if(error){ document.body.innerHTML = `<h1>Business not found</h1><p>${error.message}</p>`; return; }
-  document.title = data.name + ' — Join';
-  document.body.style.background = data.primary_color;
-  document.getElementById('joinBtn').style.background = data.accent_color;
-  let head = `<h1>${data.name}</h1>`;
-  if(data.logo_url) head = `<img src='${data.logo_url}' style='max-height:70px;margin-bottom:10px;border-radius:8px'><h1>${data.name}</h1>`;
-  document.getElementById('bizHead').innerHTML = head;
-  if(data.program) document.getElementById('joinBtn').textContent = `Join — every ${data.program.visits_required} visits earns ${data.program.reward_name}`;
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const biz=new URLSearchParams(location.search).get('biz');
+const KEY='stay_card_'+biz;
+const $=s=>document.querySelector(s);
+const E=s=>{const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML};
+const STAR="<svg viewBox='0 0 24 24' fill='currentColor'><path d='M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z'/></svg>";
+let info=null;
+function lum(h){const n=parseInt(h.slice(1),16);return (.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
+function theme(d){const r=document.documentElement.style;r.setProperty('--p',d.primary_color);r.setProperty('--s',d.secondary_color);r.setProperty('--a',d.accent_color);r.setProperty('--on-a',lum(d.accent_color)>.55?'#0E0725':'#ffffff');$('meta[name=theme-color]').content=d.primary_color;document.title=d.name}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function head(sub){$('#head').innerHTML=`<div class='mark' id='mark'></div><h1>${E(info.name)}</h1><p class='sub'>${E(sub)}</p>`;if(info.logo_url){const i=new Image();i.alt='';i.src=info.logo_url;$('#mark').appendChild(i)}else{$('#mark').textContent=(info.name||'?').trim().charAt(0).toUpperCase()}}
+function fail(t,m){$('#head').innerHTML='';$('#view').innerHTML=`<div class='panel'><h1 style='font-size:24px'>${E(t)}</h1><p class='sub'>${E(m)}</p></div>`}
+function showJoin(){
+  const p=info.program;
+  if(!p){head('Loyalty club');$('#view').innerHTML=`<div class='panel'><p class='sub'>This business is still setting up its loyalty program. Please check back soon.</p></div>`;return}
+  head(`Join and earn ${p.reward_name} every ${p.visits_required} visits`);
+  $('#view').innerHTML=`<form class='panel' id='f' novalidate><div id='ferr'></div>
+  <div class='field'><label class='l' for='pn'>Parent name</label><input class='t' id='pn' autocomplete='name' placeholder='Your name'></div>
+  <div class='field'><label class='l' for='cn'>Child name</label><input class='t' id='cn' placeholder='Child name'></div>
+  <div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>
+  <div class='field'><label class='l' for='ph'>Phone</label><input class='t' id='ph' type='tel' autocomplete='tel' inputmode='tel' placeholder='Phone number'></div>
+  <label class='check'><input type='checkbox' id='co'><span>Send me offers and news. I can unsubscribe any time.</span></label>
+  <button class='btn' id='jb' type='submit'>Get my card</button></form>`;
+  $('#f').onsubmit=join;
 }
-async function join(){
-  const {data,error} = await sb.rpc('customer_join',{p_business_id:bizId,
-    p_parent_name:document.getElementById('parentName').value,
-    p_child_name:document.getElementById('childName').value,
-    p_email:document.getElementById('email').value,
-    p_phone:document.getElementById('phone').value,
-    p_marketing_consent:document.getElementById('consent').checked});
-  if(error){alert(error.message);return}
-  sessionStorage.setItem('cardCode_'+bizId,data.card_code);
-  showCard(data);
+async function join(e){
+  e.preventDefault();
+  const pn=$('#pn').value.trim(),cn=$('#cn').value.trim();
+  const er=m=>$('#ferr').innerHTML=`<div class='error'>${E(m)}</div>`;
+  if(!pn||!cn)return er('Please add the parent and child names.');
+  const b=$('#jb');b.disabled=true;b.innerHTML="<span class='spin'></span>Creating your card";
+  const {data,error}=await sb.rpc('customer_join',{p_business_id:biz,p_parent_name:pn,p_child_name:cn,p_email:$('#em').value,p_phone:$('#ph').value,p_marketing_consent:$('#co').checked});
+  if(error){b.disabled=false;b.textContent='Get my card';return er(/program/i.test(error.message)?'This business is still setting up. Please try again soon.':error.message)}
+  localStorage.setItem(KEY,data.card_code);
+  showCard(data,'Welcome! Your card is ready.');
 }
-async function showCard(d){
-  document.getElementById('joinForm').style.display='none';
-  document.getElementById('cardView').style.display='block';
-  document.getElementById('childNameOut').textContent=d.child_name;
-  const stampsEl=document.getElementById('stamps');
-  stampsEl.innerHTML='';
-  for(let i=0;i<d.visits_required;i++){
-    const s=document.createElement('div');s.className='stamp'+(i<d.stamps?' filled':'');s.textContent=i<d.stamps?'★':'';stampsEl.appendChild(s);
-  }
-  document.getElementById('rewardMsg').textContent = d.reward_ready?'Reward ready — show this at the counter!':(d.stamps+'/'+d.visits_required+' visits');
+function showCard(d,note){
+  head(note||'Your loyalty card');
+  const need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need,left=need-filled;
+  let st='';for(let i=0;i<need;i++)st+=`<div class='st${i<filled?' on':''}' style='animation-delay:${i*70}ms'>${STAR}</div>`;
+  const rw=info.program?info.program.reward_name:'a reward';
+  const m=d.reward_ready?`Reward ready: ${E(rw)}. Show this card at the counter.`:`${left} more visit${left===1?'':'s'} to earn ${E(rw)}.`;
+  $('#view').innerHTML=`<div class='card'><div class='who'>Loyalty card</div><div class='name'>${E(d.child_name)}</div><div class='stamps'>${st}</div><div class='bar'><i id='bar'></i></div><p class='msg${d.reward_ready?' win':''}'>${m}</p><div class='codebox'><span>Card code</span><b>${E(d.card_code||localStorage.getItem(KEY)||'')}</b></div></div>
+  <div class='actions'><button class='btn' id='wl'>Add to Wallet</button><button class='btn ghost' id='sv'>Save this page</button><button class='link' id='no'>Not you? Start over</button></div>`;
+  setTimeout(()=>{const b=$('#bar');if(b)b.style.width=Math.round(filled/need*100)+'%'},250);
+  $('#wl').onclick=()=>toast('Wallet pass is coming soon');
+  $('#sv').onclick=async()=>{if(navigator.share){try{await navigator.share({title:info.name,url:location.href})}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('Link copied')}catch(e){toast('Bookmark this page to find your card')}}};
+  $('#no').onclick=()=>{localStorage.removeItem(KEY);showJoin()};
 }
-const saved = sessionStorage.getItem('cardCode_'+bizId);
-if(saved){
-  sb.rpc('customer_scan',{p_business_id:bizId,p_card_code:saved}).then(({data})=>{if(data)showCard(data)});
+async function scan(code){
+  const {data,error}=await sb.rpc('customer_scan',{p_business_id:biz,p_card_code:code});
+  if(error){localStorage.removeItem(KEY);return showJoin()}
+  data.card_code=code;
+  showCard(data,data.counted?'Visit added. Welcome back!':'Already counted today. See you next time!');
 }
-loadBiz();
-</script>
-</body></html>
+(async()=>{
+  if(!biz)return fail('Missing link','This QR code is not linked to a business.');
+  const {data,error}=await sb.rpc('customer_business_info',{p_business_id:biz});
+  if(error||!data)return fail('Business not found','This link is not valid any more.');
+  info=data;theme(info);
+  const saved=localStorage.getItem(KEY);
+  if(saved&&info.program)scan(saved);else showJoin();
+})();
+</script></body></html>

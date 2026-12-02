@@ -1,66 +1,107 @@
 <!DOCTYPE html>
 <html lang='en'><head>
-<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <title>Settings</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 </head>
 <body>
-<div class='wrap'>
-<div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='company.html' style='text-decoration:none'>Back to dashboard</a></div></div>
+<div class='wrap mid'>
+<div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='company.html'>Back to dashboard</a></div></div>
 <h1>Settings</h1>
-<div id='gate' class='glass' style='display:none;text-align:center'>
+<p class='muted' id='bizSub' style='margin:0 0 20px'>Make your join page and loyalty program yours.</p>
+<div id='gate' class='glass' style='display:none;text-align:center;max-width:400px;margin:0 auto'>
 <h2 id='gTitle'></h2><p class='muted' id='gSub'></p>
 <div class='dots' id='dotsEl'></div><div id='gMsg'></div><div class='keys' id='keys'></div>
 </div>
-<div id='panel' style='display:none'>
-<div class='glass'><h2>Branding</h2>
-<label>Logo</label><input type='file' id='fLogo' accept='image/*'>
-<img id='logoPrev' style='display:none;max-height:60px;margin:8px 0;border-radius:8px'>
-<label>Primary colour</label><input type='color' id='cPrimary' value='#6b2fb3'>
-<label>Secondary colour</label><input type='color' id='cSecondary' value='#ff8a1f'>
-<label>Accent colour</label><input type='color' id='cAccent' value='#ffd23f'>
-<button class='btn' onclick='saveBranding()'>Save branding</button><div id='bMsg'></div>
+<div id='panel' style='display:none'><div class='cols'>
+<div>
+<div class='glass'><p class='eyebrow'>Your look</p><h2>Brand</h2>
+<label>Logo</label>
+<label class='drop' for='fLogo'><span class='thumb' id='thumb'>+</span><span><b id='dropT'>Upload your logo</b><span class='muted'>PNG, JPG or SVG. We resize it for you.</span></span></label>
+<input type='file' id='fLogo' accept='image/*'>
+<button class='btn ghost sm' id='rmLogo' style='display:none;margin-top:10px' onclick='rmLogo()'>Remove logo</button>
+<label style='margin-top:20px'>Colour palette</label>
+<div class='presets' id='presets'></div>
+<div class='colors' style='margin-top:14px'>
+<div><label style='margin-top:0'>Main</label><input type='color' id='cPrimary' value='#481dff'></div>
+<div><label style='margin-top:0'>Second</label><input type='color' id='cSecondary' value='#ff8a1f'></div>
+<div><label style='margin-top:0'>Button</label><input type='color' id='cAccent' value='#d4ff00'></div>
 </div>
-<div class='glass'><h2>Loyalty program</h2>
-<label>Reward</label><input id='fReward' maxlength='60'>
-<label>Visits needed for the reward</label><input id='fVisits' type='number' min='1' max='50' inputmode='numeric'>
-<label>Days a birthday reward stays valid</label><input id='fBday' type='number' min='1' max='365' inputmode='numeric'>
-<p class='muted' style='margin-top:10px'>Changes apply to all cards from now on.</p>
-<button class='btn' onclick='save()'>Save changes</button><div id='sMsg'></div>
+<button class='btn' id='bSave' onclick='saveBranding()'>Save brand</button><div id='bMsg'></div></div>
+<div class='glass'><p class='eyebrow'>Rewards</p><h2>Loyalty program</h2>
+<label>Reward</label><input id='fReward' maxlength='60' placeholder='Free coffee'>
+<div class='row'><div><label>Visits needed</label><input id='fVisits' type='number' min='1' max='50' inputmode='numeric'></div>
+<div><label>Birthday reward valid (days)</label><input id='fBday' type='number' min='1' max='365' inputmode='numeric'></div></div>
+<p class='hint'>Changes apply to all cards from now on.</p>
+<button class='btn' onclick='save()'>Save changes</button><div id='sMsg'></div></div>
+<div class='glass'><p class='eyebrow'>Security</p><h2>Admin PIN</h2>
+<div class='row'><div><label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='6' autocomplete='off'></div>
+<div><label>New PIN (4 to 6 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='6' autocomplete='off'></div></div>
+<button class='btn ghost' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div></div>
 </div>
-<div class='glass'><h2>Admin PIN</h2>
-<label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='6'>
-<label>New PIN (4 to 6 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='6'>
-<button class='btn ghost' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div>
-</div>
-</div>
+<div class='sticky'><div class='glass'><p class='eyebrow'>Live preview</p><h3 style='margin-bottom:14px'>What customers see</h3>
+<div class='pv' id='pv'><div class='mk' id='pvMk'></div><div class='nm' id='pvNm'>Your business</div>
+<div class='cd'><div style='font-size:11px;font-weight:700;letter-spacing:.08em;color:#6b6786'>LOYALTY CARD</div><div style='font-weight:900;font-size:18px;margin-top:2px'>Sam</div><div class='sg' id='pvSg'></div><div class='bt' id='pvBt'>Add to Wallet</div></div>
+<div class='pw'>Powered by stay.here</div></div></div></div>
+</div></div>
 </div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
-let mode='enter', buf='', first=null, adminPin=null, logoData=null;
+let mode='enter', buf='', first=null, adminPin=null, logoData=null, bizName='Your business';
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
+const PRE = [['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
+presets.innerHTML = PRE.map((p,i)=>`<button type='button' class='preset' data-i='${i}' aria-label='Palette ${i+1}' style='background:linear-gradient(135deg,${p[0]} 0 45%,${p[1]} 45% 70%,${p[2]} 70%)'></button>`).join('');
+presets.onclick = e => { const b=e.target.closest('button'); if(!b) return; const p=PRE[+b.dataset.i]; cPrimary.value=p[0].toLowerCase(); cSecondary.value=p[1].toLowerCase(); cAccent.value=p[2].toLowerCase(); preview(); };
+function lum(h){const n=parseInt(h.slice(1),16);return (.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
+function preview(){
+  const p=cPrimary.value,s=cSecondary.value,a=cAccent.value;
+  pv.style.background=`linear-gradient(180deg,${p},color-mix(in srgb,${p},#000 45%))`;
+  pvNm.textContent=bizName;
+  pvMk.style.color=p; pvMk.innerHTML=''; if(logoData){const i=new Image();i.src=logoData;pvMk.appendChild(i)}else pvMk.textContent=bizName.charAt(0).toUpperCase();
+  pvSg.innerHTML=[1,1,0,0,0].map(o=>o?`<i class='on' style='background:${p}'></i>`:'<i></i>').join('');
+  pvBt.style.background=a; pvBt.style.color=lum(a)>.55?'#0E0725':'#fff';
+  thumb.innerHTML=''; if(logoData){const i=new Image();i.src=logoData;thumb.appendChild(i);dropT.textContent='Change logo';rmLogo_.style.display='inline-flex'}else{thumb.textContent='+';dropT.textContent='Upload your logo';rmLogo_.style.display='none'}
+}
+const rmLogo_ = document.getElementById('rmLogo');
+[cPrimary,cSecondary,cAccent].forEach(el=>el.oninput=preview);
+function rmLogo(){ logoData=null; fLogo.value=''; preview(); }
+fLogo.onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => {
+    const k = Math.min(1, 360/Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.max(1,Math.round(im.width*k)); c.height = Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    let d = c.toDataURL('image/png'); if(d.length>280000) d = c.toDataURL('image/webp',.85);
+    if(d.length>290000) return say(bMsg,false,'That logo is too detailed. Try a simpler image.');
+    logoData = d; bMsg.innerHTML=''; preview();
+  }; im.onerror = () => say(bMsg,false,'We could not read that image.'); im.src = r.result; };
+  r.readAsDataURL(f);
+};
 function drawDots(){ dotsEl.innerHTML = [0,1,2,3,4,5].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join(''); }
 function setGate(){
-  gTitle.textContent = 'Admin PIN'; gSub.textContent = 'Enter your admin PIN to open settings.';
+  if(mode==='create'){ gTitle.textContent = first ? 'Repeat your new PIN' : 'Create your admin PIN'; gSub.textContent = first ? 'Type the same PIN again.' : 'Choose 4 to 6 digits. You will use it each time you open settings.'; }
+  else { gTitle.textContent = 'Admin PIN'; gSub.textContent = 'Enter your admin PIN to open settings.'; }
   buf=''; drawDots();
 }
-keys.innerHTML = ['1','2','3','4','5','6','7','8','9','\u232B','0','\u2713'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
+keys.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k='${k}'>${k}</button>`).join('');
 keys.onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
   const k = b.dataset.k; gMsg.innerHTML='';
-  if(k==='\u232B') buf = buf.slice(0,-1);
-  else if(k==='\u2713') return submit();
+  if(k==='⌫') buf = buf.slice(0,-1);
+  else if(k==='✓') return submit();
   else if(buf.length<6) buf += k;
   drawDots();
 };
 function showPanel(p){
   gate.style.display='none'; panel.style.display='block';
   fReward.value = p ? p.reward_name : ''; fVisits.value = p ? p.visits_required : ''; fBday.value = p ? p.birthday_reward_days : '';
+  preview();
 }
 async function unlock(){
   const {data,error} = await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:buf});
@@ -70,24 +111,26 @@ async function unlock(){
 }
 async function submit(){
   if(buf.length<4){ say(gMsg,false,'Use 4 to 6 digits'); return; }
-  return unlock();
+  if(mode==='enter') return unlock();
+  if(!first){ first=buf; setGate(); return; }
+  if(first!==buf){ first=null; setGate(); say(gMsg,false,'The two PINs did not match. Try again.'); return; }
+  const {error} = await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:buf});
+  if(error){ first=null; setGate(); say(gMsg,false,error.message); return; }
+  mode='enter'; return unlock();
 }
 async function save(){
-  const {data,error} = await sb.rpc('company_settings_save',{p_pin:pin,p_admin:adminPin||'',p_visits:parseInt(fVisits.value,10),p_reward:fReward.value.trim(),p_bday_days:parseInt(fBday.value,10)});
+  const {data,error} = await sb.rpc('company_settings_save',{p_pin:pin,p_admin:adminPin,p_visits:parseInt(fVisits.value,10),p_reward:fReward.value.trim(),p_bday_days:parseInt(fBday.value,10)});
   if(error) return say(sMsg,false,error.message);
   if(!data || data.ok===false) return say(sMsg,false,'Your admin PIN is no longer valid. Reopen settings.');
   say(sMsg,true,'Saved. Your changes are live.');
 }
 async function saveBranding(){
-  const {data,error} = await sb.rpc('company_branding_save',{p_pin:pin,p_logo:logoData,p_primary:cPrimary.value,p_secondary:cSecondary.value,p_accent:cAccent.value});
+  bSave.disabled=true;
+  const {error} = await sb.rpc('company_branding_save',{p_pin:pin,p_logo:logoData,p_primary:cPrimary.value,p_secondary:cSecondary.value,p_accent:cAccent.value});
+  bSave.disabled=false;
   if(error) return say(bMsg,false,error.message);
-  say(bMsg,true,'Branding saved. Your customer page is updated.');
+  say(bMsg,true,'Brand saved. Your join page is updated.');
 }
-fLogo.onchange = e => {
-  const f = e.target.files[0]; if(!f) return;
-  if(f.size > 200000) return say(bMsg,false,'Logo must be under 200KB');
-  const r = new FileReader(); r.onload = () => { logoData = r.result; logoPrev.src = logoData; logoPrev.style.display = 'block'; }; r.readAsDataURL(f);
-};
 async function changePin(){
   const n = nPin.value.trim();
   const {data,error} = await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:n,p_current:cPin.value.trim()});
@@ -98,8 +141,10 @@ async function changePin(){
 (async()=>{
   const {data,error} = await sb.rpc('company_settings_status',{p_pin:pin});
   if(error){ location.href='businesses.html'; return; }
-  const {data:br} = await sb.rpc('company_branding_get',{p_pin:pin});
-  if(br){ cPrimary.value=br.primary_color; cSecondary.value=br.secondary_color; cAccent.value=br.accent_color; if(br.logo_url){ logoData=br.logo_url; logoPrev.src=br.logo_url; logoPrev.style.display='block'; } }
-  if(data.admin_pin_set){ gate.style.display='block'; setGate(); } else { showPanel(null); }
+  const [br,ov] = await Promise.all([sb.rpc('company_branding_get',{p_pin:pin}), sb.rpc('company_overview',{p_pin:pin})]);
+  if(ov.data && ov.data.business) { bizName = ov.data.business.name; bizSub.textContent = 'Make the '+bizName+' join page and loyalty program yours.'; }
+  if(br.data){ cPrimary.value=br.data.primary_color; cSecondary.value=br.data.secondary_color; cAccent.value=br.data.accent_color; if(br.data.logo_url) logoData=br.data.logo_url; }
+  mode = data.admin_pin_set ? 'enter' : 'create';
+  gate.style.display='block'; setGate();
 })();
 </script></body></html>
