@@ -10,22 +10,31 @@
 <div class='wrap'>
 <div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='company.html' style='text-decoration:none'>Back to dashboard</a></div></div>
 <h1>Settings</h1>
-<div id='lockedBox' class='glass' style='display:none'><h2>Plus plan</h2><p class='muted'>Self-service settings are included in the Plus plan.</p><a class='btn' href='plans.html' style='text-decoration:none;text-align:center'>See plans</a></div>
 <div id='gate' class='glass' style='display:none;text-align:center'>
 <h2 id='gTitle'></h2><p class='muted' id='gSub'></p>
 <div class='dots' id='dotsEl'></div><div id='gMsg'></div><div class='keys' id='keys'></div>
 </div>
 <div id='panel' style='display:none'>
+<div class='glass'><h2>Branding</h2>
+<label>Logo</label><input type='file' id='fLogo' accept='image/*'>
+<img id='logoPrev' style='display:none;max-height:60px;margin:8px 0;border-radius:8px'>
+<label>Primary colour</label><input type='color' id='cPrimary' value='#6b2fb3'>
+<label>Secondary colour</label><input type='color' id='cSecondary' value='#ff8a1f'>
+<label>Accent colour</label><input type='color' id='cAccent' value='#ffd23f'>
+<button class='btn' onclick='saveBranding()'>Save branding</button><div id='bMsg'></div>
+</div>
 <div class='glass'><h2>Loyalty program</h2>
 <label>Reward</label><input id='fReward' maxlength='60'>
 <label>Visits needed for the reward</label><input id='fVisits' type='number' min='1' max='50' inputmode='numeric'>
 <label>Days a birthday reward stays valid</label><input id='fBday' type='number' min='1' max='365' inputmode='numeric'>
 <p class='muted' style='margin-top:10px'>Changes apply to all cards from now on.</p>
-<button class='btn' onclick='save()'>Save changes</button><div id='sMsg'></div></div>
+<button class='btn' onclick='save()'>Save changes</button><div id='sMsg'></div>
+</div>
 <div class='glass'><h2>Admin PIN</h2>
 <label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='6'>
 <label>New PIN (4 to 6 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='6'>
-<button class='btn ghost' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div></div>
+<button class='btn ghost' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div>
+</div>
 </div>
 </div>
 <script>
@@ -33,12 +42,11 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
-let mode='enter', buf='', first=null, adminPin=null;
+let mode='enter', buf='', first=null, adminPin=null, logoData=null;
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 function drawDots(){ dotsEl.innerHTML = [0,1,2,3,4,5].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join(''); }
 function setGate(){
-  if(mode==='create'){ gTitle.textContent = first ? 'Repeat your new PIN' : 'Create your admin PIN'; gSub.textContent = first ? 'Type the same PIN again.' : 'Choose 4 to 6 digits. You will need it each time you open settings.'; }
-  else { gTitle.textContent = 'Admin PIN'; gSub.textContent = 'Enter your admin PIN to open settings.'; }
+  gTitle.textContent = 'Admin PIN'; gSub.textContent = 'Enter your admin PIN to open settings.';
   buf=''; drawDots();
 }
 keys.innerHTML = ['1','2','3','4','5','6','7','8','9','\u232B','0','\u2713'].map(k=>`<button data-k='${k}'>${k}</button>`).join('');
@@ -62,19 +70,24 @@ async function unlock(){
 }
 async function submit(){
   if(buf.length<4){ say(gMsg,false,'Use 4 to 6 digits'); return; }
-  if(mode==='enter') return unlock();
-  if(!first){ first=buf; setGate(); return; }
-  if(first!==buf){ first=null; setGate(); say(gMsg,false,'The two PINs did not match. Try again.'); return; }
-  const {data,error} = await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:buf});
-  if(error){ first=null; setGate(); say(gMsg,false,error.message); return; }
-  mode='enter'; return unlock();
+  return unlock();
 }
 async function save(){
-  const {data,error} = await sb.rpc('company_settings_save',{p_pin:pin,p_admin:adminPin,p_visits:parseInt(fVisits.value,10),p_reward:fReward.value.trim(),p_bday_days:parseInt(fBday.value,10)});
+  const {data,error} = await sb.rpc('company_settings_save',{p_pin:pin,p_admin:adminPin||'',p_visits:parseInt(fVisits.value,10),p_reward:fReward.value.trim(),p_bday_days:parseInt(fBday.value,10)});
   if(error) return say(sMsg,false,error.message);
   if(!data || data.ok===false) return say(sMsg,false,'Your admin PIN is no longer valid. Reopen settings.');
   say(sMsg,true,'Saved. Your changes are live.');
 }
+async function saveBranding(){
+  const {data,error} = await sb.rpc('company_branding_save',{p_pin:pin,p_logo:logoData,p_primary:cPrimary.value,p_secondary:cSecondary.value,p_accent:cAccent.value});
+  if(error) return say(bMsg,false,error.message);
+  say(bMsg,true,'Branding saved. Your customer page is updated.');
+}
+fLogo.onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(f.size > 200000) return say(bMsg,false,'Logo must be under 200KB');
+  const r = new FileReader(); r.onload = () => { logoData = r.result; logoPrev.src = logoData; logoPrev.style.display = 'block'; }; r.readAsDataURL(f);
+};
 async function changePin(){
   const n = nPin.value.trim();
   const {data,error} = await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:n,p_current:cPin.value.trim()});
@@ -85,8 +98,8 @@ async function changePin(){
 (async()=>{
   const {data,error} = await sb.rpc('company_settings_status',{p_pin:pin});
   if(error){ location.href='businesses.html'; return; }
-  if(!data.allowed){ lockedBox.style.display='block'; return; }
-  mode = data.admin_pin_set ? 'enter' : 'create';
-  gate.style.display='block'; setGate();
+  const {data:br} = await sb.rpc('company_branding_get',{p_pin:pin});
+  if(br){ cPrimary.value=br.primary_color; cSecondary.value=br.secondary_color; cAccent.value=br.accent_color; if(br.logo_url){ logoData=br.logo_url; logoPrev.src=br.logo_url; logoPrev.style.display='block'; } }
+  if(data.admin_pin_set){ gate.style.display='block'; setGate(); } else { showPanel(null); }
 })();
 </script></body></html>

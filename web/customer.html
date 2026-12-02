@@ -2,65 +2,79 @@
 <html lang='en'><head>
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Join</title>
-<link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script>
+<style>
+body{font-family:system-ui;margin:0;background:#6b2fb3;color:#fff;padding:20px;max-width:400px;margin:auto}
+input{width:100%;padding:12px;margin:6px 0 12px;border:0;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:14px;font-size:18px;border:0;border-radius:10px;background:#ffd23f;color:#1e1b4b;cursor:pointer}
+.card{background:#fff;color:#1e1b4b;border-radius:16px;padding:20px;margin-top:20px}
+.stamps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stamp{width:40px;height:40px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:18px}
+.stamp.filled{background:#ffd23f}
+.powered{text-align:center;margin-top:24px;font-size:12px;opacity:.8}
+</style>
 </head>
-<body class='hero'><div class='wrap'>
-<div id='top'></div>
+<body>
+<div id='bizHead'></div>
 <div id='joinForm'>
-<h1 id='joinTitle'>Join the<br>loyalty club</h1>
-<p class='muted'>5 visits = 1 free entry. Takes 30 seconds.</p>
-<div class='glass'>
-<label>Parent name</label><input id='parentName' placeholder='Emma Garcia'>
-<label>Child's name</label><input id='childName' placeholder='Sofia'>
-<label>Email</label><input id='email' type='email' placeholder='you@example.com'>
-<label>Phone</label><input id='phone' placeholder='+34 600 000 000'>
-<label style='display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:16px'><input type='checkbox' id='consent' style='width:auto;margin-top:3px'> Send me offers and birthday treats. Optional.</label>
-<button class='btn' onclick='join()'>Join</button>
-<div id='err'></div>
-</div>
+  <input id='parentName' placeholder='Parent name'>
+  <input id='childName' placeholder='Child name'>
+  <input id='email' type='email' placeholder='Email'>
+  <input id='phone' placeholder='Phone'>
+  <label><input type='checkbox' id='consent'> I agree to receive offers</label>
+  <button id='joinBtn' onclick='join()'>Join</button>
 </div>
 <div id='cardView' style='display:none'>
-<h1 id='hello'></h1>
-<div class='glass'>
-<div class='muted'>Your card code</div>
-<div class='code' id='codeOut'></div>
-<div class='stamps' id='stamps'></div>
-<div id='stat'></div>
-<button class='btn ghost' onclick='refresh()'>Refresh my card</button>
-<button class='btn ghost' onclick="alert('Wallet pass coming soon')">Add to wallet</button>
+  <div class='card'>
+    <h2 id='childNameOut'></h2>
+    <div class='stamps' id='stamps'></div>
+    <p id='rewardMsg'></p>
+    <button onclick="alert('Wallet pass coming soon')">Add to Wallet</button>
+  </div>
 </div>
-<p class='muted'>Show this code at the counter on every visit.</p>
-</div>
-</div>
+<div class='powered'>Powered by Stay.here</div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const slug = new URLSearchParams(location.search).get('biz') || 'flipper-club';
-let bizId = null, bizName = 'this business';
-(async()=>{
-  const {data:b} = await sb.from('businesses').select('id,name,slug').eq('slug',slug).maybeSingle();
-  if(!b){document.body.innerHTML=`<div class='wrap'><h1>Business not found</h1><p class='muted'>Check the link or choose a business.</p><a class='btn' href='businesses.html'>Choose a business</a></div>`;return}
-  bizId=b.id; bizName=b.name;
-  document.getElementById('top').innerHTML = logo(b.name);
-  joinTitle.innerHTML = `Join the<br>${esc(b.name)}`;
-  if(localStorage.getItem('cardCode_'+slug)) refresh();
-})();
+const bizId = new URLSearchParams(location.search).get('biz');
+if(!bizId){ document.body.innerHTML = "<h1>Missing business link</h1><p>This QR code is not linked to a business.</p>"; }
+async function loadBiz(){
+  const {data,error} = await sb.rpc('customer_business_info',{p_business_id:bizId});
+  if(error){ document.body.innerHTML = `<h1>Business not found</h1><p>${error.message}</p>`; return; }
+  document.title = data.name + ' — Join';
+  document.body.style.background = data.primary_color;
+  document.getElementById('joinBtn').style.background = data.accent_color;
+  let head = `<h1>${data.name}</h1>`;
+  if(data.logo_url) head = `<img src='${data.logo_url}' style='max-height:70px;margin-bottom:10px;border-radius:8px'><h1>${data.name}</h1>`;
+  document.getElementById('bizHead').innerHTML = head;
+  if(data.program) document.getElementById('joinBtn').textContent = `Join — every ${data.program.visits_required} visits earns ${data.program.reward_name}`;
+}
 async function join(){
-  const {data,error} = await sb.rpc('customer_join',{p_business_id:bizId,p_parent_name:parentName.value,p_child_name:childName.value,p_email:email.value,p_phone:phone.value,p_marketing_consent:consent.checked});
-  if(error){document.getElementById('err').innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;return}
-  localStorage.setItem('cardCode_'+slug,data.card_code); show(data);
+  const {data,error} = await sb.rpc('customer_join',{p_business_id:bizId,
+    p_parent_name:document.getElementById('parentName').value,
+    p_child_name:document.getElementById('childName').value,
+    p_email:document.getElementById('email').value,
+    p_phone:document.getElementById('phone').value,
+    p_marketing_consent:document.getElementById('consent').checked});
+  if(error){alert(error.message);return}
+  sessionStorage.setItem('cardCode_'+bizId,data.card_code);
+  showCard(data);
 }
-function show(d){
-  joinForm.style.display='none'; cardView.style.display='block';
-  hello.textContent = d.child_name + "'s card";
-  codeOut.textContent = d.card_code;
-  let h=''; for(let i=0;i<d.visits_required;i++) h += `<div class='slot ${i<d.stamps?'on':''}'>${CHAIR(30)}</div>`;
-  stamps.innerHTML = h;
-  document.getElementById('stat').innerHTML = d.reward_ready ? `<div class='banner ok'>Free entry unlocked! Show this at the counter.</div>` : `<div class='muted'>${d.stamps} of ${d.visits_required} visits</div>`;
+async function showCard(d){
+  document.getElementById('joinForm').style.display='none';
+  document.getElementById('cardView').style.display='block';
+  document.getElementById('childNameOut').textContent=d.child_name;
+  const stampsEl=document.getElementById('stamps');
+  stampsEl.innerHTML='';
+  for(let i=0;i<d.visits_required;i++){
+    const s=document.createElement('div');s.className='stamp'+(i<d.stamps?' filled':'');s.textContent=i<d.stamps?'★':'';stampsEl.appendChild(s);
+  }
+  document.getElementById('rewardMsg').textContent = d.reward_ready?'Reward ready — show this at the counter!':(d.stamps+'/'+d.visits_required+' visits');
 }
-async function refresh(){
-  const {data} = await sb.rpc('customer_lookup',{p_card_code:localStorage.getItem('cardCode_'+slug)});
-  if(data) show(data);
+const saved = sessionStorage.getItem('cardCode_'+bizId);
+if(saved){
+  sb.rpc('customer_scan',{p_business_id:bizId,p_card_code:saved}).then(({data})=>{if(data)showCard(data)});
 }
-</script></body></html>
+loadBiz();
+</script>
+</body></html>
