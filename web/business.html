@@ -44,7 +44,7 @@ textarea{min-height:90px;resize:vertical}
 <body>
 <div class='wrap wide'>
 <div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='owner.html'>All businesses</a>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='soLink'>Sign out</a></div></div></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='control.html'>Control center</a><a href='#' id='soLink'>Sign out</a></div></div></div></div>
 <div class='brand'>Stay, presented by .here</div>
 <div id='main'></div>
 </div>
@@ -74,7 +74,8 @@ function periodData(){
   if(period==='day') return {rows:D.hours.map(h=>({l:String(h.h).padStart(2,'0'),v:h.v})), total:D.visits_today, label:'Today, by hour'};
   if(period==='week') return {rows:D.days.map(d=>({l:d.d,v:d.v})), total:D.visits_7, label:'Last 7 days'};
   if(period==='month') return {rows:D.month.map(d=>({l:d.d,v:d.v})), total:D.visits_30, label:'This month, by day'};
-  return {rows:D.months.map(m=>({l:m.m,v:m.v})), total:D.visits_year, label:'Last 12 months'};
+  const rows = D.months.map(m=>({l:m.m,v:m.v}));
+  return {rows, total:rows.reduce((s,r)=>s+r.v,0), label:'By month, since '+(D.yearFrom||'joining')};
 }
 function render(){
   const pd = periodData();
@@ -125,6 +126,9 @@ async function load(){
   const a = await sb.rpc('owner_business',{p_code:code,p_id:bid});
   if(a.error){ main.innerHTML = `<div class='glass'><h2>Not found</h2><p class='muted'>${esc(a.error.message)}</p><a class='btn' href='owner.html'>Back</a></div>`; return; }
   D = a.data;
+  const y = await sb.rpc('owner_years',{p_code:code});
+  const mine = (y.data||[]).find(x=>x.id===bid);
+  if(mine){ D.months = mine.months; D.yearFrom = mine.from; }
   const b = await sb.rpc('owner_business_plan',{p_code:code,p_id:bid}); P = b.data || null;
   draw();
 }
