@@ -3,6 +3,7 @@
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Plans</title>
 <link rel='stylesheet' href='styles.css'>
+<style>.plan{transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s ease}.plan:hover{transform:scale(1.025);box-shadow:0 16px 40px rgba(8,2,60,.35)}.perk{padding:7px 0}.perk b{font-weight:600}.perk div{font-size:13px;color:var(--muted);margin-top:2px}@media (prefers-reduced-motion:reduce){.plan{transition:none}.plan:hover{transform:none}}</style>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 </head>
@@ -11,8 +12,8 @@
 <div class='topbar'><div id='logoA'></div><a class='btn ghost' href='company.html' style='text-decoration:none'>Back to dashboard</a></div>
 <div style='text-align:center;margin:10px 0 24px'><h1>Choose your plan</h1><p class='muted'>Unlock more of Stay for your business. Change or cancel any time.</p>
 <div class='row' style='justify-content:center;max-width:320px;margin:0 auto'><button class='btn ghost' id='mBtn'>Monthly</button><button class='btn ghost' id='aBtn'>Annual</button></div></div>
-<div id='msg'></div>
 <div id='cards' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;max-width:720px;margin:0 auto;align-items:stretch'></div>
+<div id='msg' style='max-width:720px;margin:16px auto 0'></div>
 <p class='muted' style='text-align:center;margin-top:20px'>Requests are confirmed by the Stay team. You will see the plan unlock here once it is approved.</p>
 </div>
 <script>
@@ -20,7 +21,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Plans');
-const LABEL = {birthday_reward:'Birthday rewards',holiday_presets:'Holiday message presets',monthly_report:'Monthly report',custom_messages:'Custom messages to your members',automations:'Automations',email_campaigns:'Email campaigns',self_service_settings:'Self-service settings'};
+const LABEL = {birthday_reward:['Birthday rewards','A free treat for every child on their birthday, sent to them automatically.'],holiday_presets:['Holiday message presets','Ready-made messages for holidays, so you can reach your members in two taps.'],monthly_report:['Monthly report','A simple summary each month of your visits, new members and rewards.'],custom_messages:['Custom messages to your members','Write your own message and send it to your members whenever you like.'],automations:['Automations','Messages that send themselves, like a welcome or a "we miss you" nudge.'],email_campaigns:['Email campaigns','Send longer, nicely designed emails to your members, not just short messages.'],self_service_settings:['Self-service settings','Change your reward, the visits needed and your texts yourself, any time.']};
 const eur = c => '\u20ac' + (c/100).toFixed(c%100?2:0);
 let billing='monthly', info=null;
 function render(){
@@ -35,7 +36,8 @@ function render(){
     if(info.current===p.code) btn = `<button class='btn' disabled>Your current plan</button>`;
     else if(info.pending && info.pending.plan===p.code) btn = `<button class='btn' disabled>Requested, waiting for approval</button>`;
     else btn = `<button class='btn' data-plan='${esc(p.code)}'>Request ${esc(p.name)}</button>`;
-    return `<div class='glass' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${price}</div>${sub}<div class='muted' style='margin:14px 0 8px'>${head}</div><div style='flex:1;margin-bottom:12px'>${extra.map(f=>`<div style='padding:5px 0'>\u2713 ${esc(LABEL[f]||f)}</div>`).join('')}</div>${btn}</div>`;
+    const perks = extra.map(f=>{ const l = LABEL[f]||[f,'']; return `<div class='perk'><b>\u2713 ${esc(l[0])}</b>${l[1]?`<div>${esc(l[1])}</div>`:''}</div>`; }).join('');
+    return `<div class='glass plan' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${price}</div>${sub}<div class='muted' style='margin:14px 0 8px'>${head}</div><div style='flex:1;margin-bottom:12px'>${perks}</div>${btn}</div>`;
   }).join('');
 }
 async function load(){
@@ -49,6 +51,7 @@ cards.onclick = async e => {
   b.disabled = true;
   const {error} = await sb.rpc('company_request_plan',{p_pin:pin,p_plan:b.dataset.plan,p_billing:billing});
   msg.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Request sent. We will confirm your plan shortly.</div>`;
+  msg.scrollIntoView({behavior:'smooth',block:'center'});
   load();
 };
 load();
