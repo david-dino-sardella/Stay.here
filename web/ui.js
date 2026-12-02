@@ -12,8 +12,9 @@ const esc = s => { const d = document.createElement('div'); d.textContent = s ==
     if(!host || host.tagName !== 'DIV' || host.querySelector('.plusWrap')) return;
     const w = document.createElement('div');
     w.className = 'plusWrap';
-    w.innerHTML = `<button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a></div>`;
+    w.innerHTML = `<button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div>`;
     w.querySelector('button').onclick = () => w.classList.toggle('open');
+    w.querySelector('[data-so]').onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
     host.insertBefore(w, host.firstChild);
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plusIcon); else plusIcon();

@@ -5,10 +5,25 @@
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
+<style>
+.bellWrap{position:relative}
+.bellBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--glass-b);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,60,.55));color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0;transition:transform .25s var(--pop),border-color .2s ease}
+.bellBtn:hover,.bellWrap.open .bellBtn{transform:scale(1.08);border-color:var(--lime)}
+.bellBtn svg{width:20px;height:20px}
+.bdg{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:var(--lime);color:var(--night);font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
+.bellPanel{position:absolute;right:-54px;top:52px;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;padding:10px;border-radius:20px;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(8,2,60,.5);opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .25s ease,transform .3s var(--pop);z-index:60}
+.bellWrap.open .bellPanel{opacity:1;transform:none;pointer-events:auto}
+.nt{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px}
+.nt .row{margin-top:10px}.nt .btn{margin:0;padding:9px 14px;font-size:13px}
+.nt.none{text-align:center;color:var(--muted);font-size:14px;background:none}
+</style>
 </head>
 <body>
 <div class='wrap wide'>
-<div class='topbar'><div id='logoA'></div><div><span class='pill lime' id='badge'>0 requests</span> <button class='btn ghost' onclick="sessionStorage.clear();location.href='businesses.html'">Sign out</button></div></div>
+<div class='topbar'><div id='logoA'></div><div>
+<div class='bellWrap' id='bellWrap'><button class='bellBtn' id='bellBtn' type='button' aria-label='Notifications'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/></svg><span class='bdg' id='badge'>0</span></button><div class='bellPanel' id='bellPanel'></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='soLink'>Sign out</a></div></div>
+</div></div>
 <h1>Owner dashboard</h1>
 <div id='err'></div>
 <div class='glass'><h2>Create business</h2>
@@ -31,6 +46,10 @@ const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
 const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
+plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
+soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
+bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
+document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); });
 async function createBiz(){
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
   if(error) return cMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
@@ -41,20 +60,28 @@ async function createBiz(){
 async function load(){
   const {data,error} = await sb.rpc('owner_overview',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  const reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending');
-  badge.textContent = pend.length + (pend.length===1?' request':' requests');
-  document.title = (pend.length?'('+pend.length+') ':'')+'Owner';
-  pending.innerHTML = pend.map(r=>`<div class='glass' style='margin-bottom:12px'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`).join('') || `<div class='muted'>No pending requests.</div>`;
+  const reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = (data.resets||[]).filter(r=>r.status==='pending');
+  const n = pend.length + resets.length;
+  badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
+  document.title = (n?'('+n+') ':'')+'Owner';
+  const items = pend.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='plan' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='plan' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`)
+    .concat(resets.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> asks to reset its admin PIN</div><div class='muted'>${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='reset' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='reset' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`));
+  bellPanel.innerHTML = items.join('') || `<div class='nt none'>No new notifications</div>`;
+  pending.innerHTML = pend.map(r=>`<div class='glass' style='margin-bottom:12px'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='plan' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='plan' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`).join('') || `<div class='muted'>No pending requests.</div>`;
   biz.innerHTML = (data.businesses||[]).map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(cap(b.plan))}</td><td>${esc(b.billing||'-')}</td><td>${b.cards}</td><td>${esc(b.status)}</td><td>${b.id?`<a href='${joinUrl(b.id)}' target='_blank'>Open</a> <button class='btn ghost' onclick="document.getElementById('qr-${esc(b.id)}').style.display='block'">QR</button><div id='qr-${esc(b.id)}' style='display:none;margin-top:8px'>${qrImg(b.id)}</div>`:'-'}</td></tr>`).join('');
   const done = reqs.filter(r=>r.status!=='pending');
   hist.innerHTML = done.map(r=>`<tr><td>${esc(r.business)}</td><td>${esc(cap(r.requested_plan))}</td><td>${esc(cap(r.status))}</td><td>${esc(when(r.decided_at))}</td></tr>`).join('') || `<tr><td colspan='4' class='muted'>Nothing yet</td></tr>`;
 }
-pending.onclick = async e => {
-  const b = e.target.closest('button'); if(!b) return;
+async function decide(e){
+  const b = e.target.closest('button[data-t]'); if(!b) return;
   b.disabled = true;
-  const {error} = await sb.rpc('owner_decide_request',{p_code:code,p_request_id:b.dataset.id,p_approve:b.dataset.ok==='1'});
+  const ok = b.dataset.ok==='1';
+  const {error} = b.dataset.t==='reset'
+    ? await sb.rpc('owner_decide_reset',{p_code:code,p_id:b.dataset.id,p_approve:ok})
+    : await sb.rpc('owner_decide_request',{p_code:code,p_request_id:b.dataset.id,p_approve:ok});
   err.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : '';
   load();
-};
+}
+pending.onclick = decide; bellPanel.onclick = decide;
 load(); setInterval(load, 20000);
 </script></body></html>
