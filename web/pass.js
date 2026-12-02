@@ -1,0 +1,37 @@
+const PASS_ICONS=[['⭐','star favorite'],['❤️','heart love'],['☕','coffee cafe'],['🍕','pizza food'],['🍦','ice cream'],['🍩','donut sweet'],['🍔','burger food'],['🎟️','ticket entry'],['🎈','balloon party'],['🐾','paw pet'],['🎁','gift'],['👑','crown vip'],['⚡','bolt energy'],['🔥','fire'],['🌿','leaf green'],['😀','smile happy'],['🎵','music'],['⚽','ball sport'],['🧸','teddy toy kids'],['🚀','rocket'],['🎮','game'],['🏆','trophy'],['💎','diamond'],['🌸','flower'],['🦄','unicorn'],['💈','barber'],['✂️','scissors hair'],['🏊','swim pool']];
+function detectWallet(){const u=navigator.userAgent||'';if(/android/i.test(u))return 'google';if(/iPhone|iPad|iPod/i.test(u)||(/Macintosh/i.test(u)&&navigator.maxTouchPoints>1))return 'apple';return 'both'}
+(function(){document.head.insertAdjacentHTML('beforeend','<style>'+`.pass{width:100%;max-width:350px;margin:0 auto;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35);font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;position:relative;text-align:left}
+.pass .ph{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.pass .pl{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.22);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.pass .pl img{width:100%;height:100%;object-fit:contain}
+.pass .pn{font-weight:600;font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pass .pk{text-align:right}.pass .pk small,.pass .pf small{display:block;font-size:9px;letter-spacing:.06em;opacity:.75;font-weight:600;text-transform:uppercase}.pass .pk b{font-size:18px;font-weight:600}
+.pass .pstrip{position:relative;aspect-ratio:1140/435;background-size:cover;background-position:center;background-color:rgba(0,0,0,.14)}
+.pass .pgrid{position:absolute;inset:6% 4%;display:grid;gap:6px;container-type:size;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);place-items:center}
+.pass .pst{--sz:min(calc(100cqw / var(--cols) - 8px),calc(100cqh / var(--rows) - 8px));width:var(--sz);height:var(--sz);border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:calc(var(--sz) * .56);line-height:1;transition:background .25s ease,transform .3s cubic-bezier(.34,1.45,.5,1)}
+.pass .pst.on{background:var(--sb)}.pass .pst.off{background:rgba(255,255,255,.3)}.pass .pst.off>*{opacity:.4}.pass .pst.fin{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.pass .pst img{width:62%;height:62%;object-fit:contain}
+.pass .pf{display:flex;gap:16px;padding:12px 16px}.pass .pf div{flex:1;min-width:0}.pass .pf span{font-size:15px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pass .pbc{padding:6px 16px 18px;display:flex;justify-content:center}.pass .pbc div{background:#fff;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;width:132px;height:132px}.pass .pbc img{width:100%;height:100%;display:block}
+.pass .qrph{width:100%;height:100%;border-radius:4px;background:repeating-conic-gradient(#14102e 0 25%,#fff 0 50%) 0 0/18px 18px}
+.pass.g{border-radius:26px}.pass.g .ph{padding:16px 18px 6px}.pass.g .pl{border-radius:50%;width:34px;height:34px}.pass.g .gt{padding:4px 18px 14px}.pass.g .gt b{display:block;font-size:24px;font-weight:600;letter-spacing:-.01em}.pass.g .gt span{opacity:.8;font-size:13px}.pass.g .pstrip{margin:0 14px;border-radius:16px;overflow:hidden}.pass.g .pf{padding:14px 18px}.pass.g .pbc{padding:6px 18px 20px}.pass.g .pbc div{width:100%;max-width:190px;height:auto;aspect-ratio:1;border-radius:18px}
+.wtag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;text-align:center;opacity:.75;margin:14px 0 8px;font-weight:700}`+'</style>')})();
+function pe(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+function pcol(c,f){return /^#[0-9a-f]{6}$/i.test(c||'')?c:f}
+function pdata(s){return typeof s==='string'&&s.indexOf('data:image/')===0&&!/[^A-Za-z0-9+/=:;,.-]/.test(s)}
+function pico(i){return pdata(i)?`<img src='${i}' alt=''>`:`<span>${pe(i||'⭐')}</span>`}
+function passHTML(o){
+  const need=Math.max(1,o.need|0),filled=Math.max(0,Math.min(o.filled|0,need));
+  const per=need<=10?5:need<=21?7:10,rows=Math.ceil(need/per),cols=Math.min(per,need);
+  const c=pcol(o.color,'#481dff'),t=pcol(o.text,'#ffffff'),sb=pcol(o.stampBg,'#c080ff');
+  let st='';for(let i=0;i<need;i++){const fin=i===need-1,ic=fin&&o.finalIcon?o.finalIcon:o.icon;st+=`<div class='pst ${i<filled?'on':'off'}${fin?' fin':''}'>${pico(ic)}</div>`}
+  const strip=`<div class='pstrip'${pdata(o.bg)?` style='background-image:url(${o.bg})'`:''}><div class='pgrid' style='--rows:${rows};--cols:${cols};--sb:${sb}'>${st}</div></div>`;
+  const logo=pdata(o.logo)||(o.logo&&/^https?:/.test(o.logo)&&!/[^A-Za-z0-9+/=:;,.?&%_~#-]/.test(o.logo))?`<img src='${o.logo}' alt=''>`:pe((o.name||'?').trim().charAt(0).toUpperCase());
+  const qr=o.qr?`<img src='${o.qr}' alt='QR code'>`:`<div class='qrph'></div>`;
+  const bc=`<div class='pbc'><div>${qr}</div></div>`;
+  const base=`background:${c};color:${t}`;
+  if(o.platform==='google'){
+    return `<div class='pass g' style='${base}'><div class='ph'><div class='pl'>${logo}</div><div class='pn'>${pe(o.name)}</div></div><div class='gt'><b>${pe(o.label||'Loyalty card')}</b><span>${filled} of ${need} stamps</span></div>${strip}<div class='pf'><div><small>Reward</small><span>${pe(o.reward)}</span></div><div><small>${o.holder?'Name':'Card'}</small><span>${pe(o.holder||o.label||'')}</span></div></div>${bc}</div>`;
+  }
+  return `<div class='pass' style='${base}'><div class='ph'><div class='pl'>${logo}</div><div class='pn'>${pe(o.name)}</div><div class='pk'><small>Stamps</small><b>${filled}/${need}</b></div></div>${strip}<div class='pf'><div><small>Reward</small><span>${pe(o.reward)}</span></div><div><small>${o.holder?'Name':'Card'}</small><span>${pe(o.holder||o.label||'')}</span></div></div>${bc}</div>`;
+}
