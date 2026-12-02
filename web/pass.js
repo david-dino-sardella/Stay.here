@@ -15,7 +15,18 @@ function detectWallet(){const u=navigator.userAgent||'';if(/android/i.test(u))re
 .pass .pbc{padding:6px 16px 18px;display:flex;justify-content:center}.pass .pbc div{background:#fff;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;width:132px;height:132px}.pass .pbc img{width:100%;height:100%;display:block}
 .pass .qrph{width:100%;height:100%;border-radius:4px;background:repeating-conic-gradient(#14102e 0 25%,#fff 0 50%) 0 0/18px 18px}
 .pass.g{border-radius:26px}.pass.g .ph{padding:16px 18px 6px}.pass.g .pl{border-radius:50%;width:34px;height:34px}.pass.g .gt{padding:4px 18px 14px}.pass.g .gt b{display:block;font-size:24px;font-weight:600;letter-spacing:-.01em}.pass.g .gt span{opacity:.8;font-size:13px}.pass.g .pstrip{margin:0 14px;border-radius:16px;overflow:hidden}.pass.g .pf{padding:14px 18px}.pass.g .pbc{padding:6px 18px 20px}.pass.g .pbc div{width:100%;max-width:190px;height:auto;aspect-ratio:1;border-radius:18px}
-.wtag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;text-align:center;opacity:.75;margin:14px 0 8px;font-weight:700}`+'</style>')})();
+.wtag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;text-align:center;opacity:.75;margin:14px 0 8px;font-weight:700}
+@keyframes shine2{0%,60%{left:-60%}100%{left:140%}}
+main .btn{position:relative;overflow:hidden;isolation:isolate;text-align:center;line-height:1.2;border:1px solid rgba(255,255,255,.5);background:linear-gradient(160deg,color-mix(in srgb,var(--a),#fff 40%),var(--a) 50%,color-mix(in srgb,var(--a),#000 16%));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -3px 7px rgba(0,0,0,.14),0 10px 26px color-mix(in srgb,var(--a),transparent 68%),0 3px 8px rgba(0,0,0,.3)}
+main .btn::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:shine2 5.5s ease-in-out infinite;z-index:-1;pointer-events:none}
+main .btn.ghost{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(0,0,0,.3));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.25)}
+main .btn.ghost::after{display:none}
+main .btn:disabled::after{animation:none}
+main .tabs{box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+main .tabs button.on{background:linear-gradient(160deg,color-mix(in srgb,var(--a),#fff 40%),var(--a) 55%,color-mix(in srgb,var(--a),#000 16%));box-shadow:0 4px 14px color-mix(in srgb,var(--a),transparent 65%)}
+main .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.22)}
+@media (min-width:900px){body{padding-top:max(48px,env(safe-area-inset-top))}main{max-width:480px}}
+@media (prefers-reduced-motion:reduce){main .btn::after{animation:none!important}}`+'</style>')})();
 function pe(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
 function pcol(c,f){return /^#[0-9a-f]{6}$/i.test(c||'')?c:f}
 function pdata(s){return typeof s==='string'&&s.indexOf('data:image/')===0&&!/[^A-Za-z0-9+/=:;,.-]/.test(s)}
