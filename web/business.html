@@ -1,111 +1,139 @@
 <!DOCTYPE html>
 <html lang='en'><head>
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Business dashboard</title>
+<title>Business</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
+<style>
+.hero2{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.hero2 .lg{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:30px;overflow:hidden;flex:none}
+.hero2 .lg img{width:100%;height:100%;object-fit:contain;padding:8px}
+.hero2 h1{margin:0 0 8px}
+.hero2 .acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.hero2 .acts .btn{width:auto;margin:0;padding:11px 18px;font-size:14px}
+.ptabs{display:inline-flex;gap:4px;background:rgba(255,255,255,.08);border-radius:99px;padding:4px;margin-bottom:16px}
+.ptabs button{border:0;border-radius:99px;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:9px 20px;cursor:pointer;transition:background .25s}
+.ptabs button.on{background:var(--lime);color:var(--night)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.kpis .glass{margin:0}
+.kpis .big{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.05em;line-height:1}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:rgba(255,255,255,.7);font-size:11px;font-family:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>.glass{margin:0}
+.ctl{padding:16px 0;border-top:1px solid rgba(255,255,255,.12)}
+.ctl:first-of-type{border-top:0}
+.ctl .row .btn{margin-top:0}
+.btn.danger{background:linear-gradient(160deg,#ff8aa0,var(--danger) 50%,#d93354);color:#fff}
+.sp{display:flex;gap:8px;align-items:center}.sp input{width:90px;padding:9px 12px;text-align:center}.sp .btn{margin:0;padding:9px 14px;font-size:13px;width:auto}
+.brand{display:none}
+@media (max-width:760px){.two{grid-template-columns:1fr}.hero2 .acts{margin-left:0;width:100%}}
+@media print{
+  html,body{background:#fff!important;color:#111!important}
+  *{color:#111!important;box-shadow:none!important;text-shadow:none!important}
+  .topbar,.noprint,.acts,.ctlbox,.ptabs{display:none!important}
+  .glass{background:#fff!important;border:1px solid #ccc!important;backdrop-filter:none!important;break-inside:avoid}
+  .chart rect.b{fill:#481dff!important}.chart text{fill:#444!important}
+  .brand{display:block;font-weight:900;font-size:22px;margin-bottom:6px}
+  .wrap>*{animation:none!important}
+}
+</style>
 </head>
 <body>
-<div id='login' class='wrap' style='display:none'>
-<div id='logoL'></div>
-<h1>Sign in</h1>
-<div class='glass'>
-<label>Email</label><input id='em' type='email'>
-<label>Password</label><input id='pw' type='password'>
-<button class='btn' onclick='signIn()'>Sign in</button>
-<div id='lerr'></div>
-</div>
-</div>
-<div id='app' class='wrap wide' style='display:none'>
-<div class='topbar'><div id='logoA'></div><div><span class='pill lime' id='planPill'>Plus</span> <button class='btn ghost' onclick='signOut()'>Sign out</button></div></div>
-<h1 id='bizName'></h1>
-<div class='grid4'>
-<div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
-<div class='glass'><div class='muted'>New members (7 days)</div><div class='stat' id='sNew'>0</div></div>
-<div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRed'>0</div></div>
-<div class='glass'><div class='muted'>Birthdays (30 days)</div><div class='stat' id='sBday'>0</div></div>
-</div>
-<div class='glass'>
-<h2>Members</h2>
-<input id='q' placeholder='Search by name' oninput='renderMembers()'>
-<table><thead><tr><th>Parent</th><th>Child</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
-</div>
-<div class='glass'>
-<h2>Loyalty program</h2>
-<div class='row'>
-<div><label>Visits per reward</label><input id='visitsReq' type='number'></div>
-<div><label>Reward name</label><input id='rewardName'></div>
-<div><label>Birthday reward valid (days)</label><input id='bdayDays' type='number'></div>
-</div>
-<button class='btn' style='max-width:240px' onclick='saveProgram()'>Save</button><div id='perr'></div>
-</div>
-<div class='glass'>
-<h2>Messages</h2>
-<label>Title</label><input id='ct'>
-<label>Message</label><textarea id='cm' rows='3'></textarea>
-<button class='btn' style='max-width:240px' onclick='saveCampaign()'>Save draft</button><div id='cerr'></div>
-<table><thead><tr><th>Title</th><th>Status</th></tr></thead><tbody id='camps'></tbody></table>
-</div>
+<div class='wrap wide'>
+<div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='owner.html'>All businesses</a>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='soLink'>Sign out</a></div></div></div></div>
+<div class='brand'>Stay, presented by .here</div>
+<div id='main'></div>
 </div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let bizId, programId, cards=[], membersMap={}, visitCount={};
-logoL.innerHTML = logo('Business'); logoA.innerHTML = logo('Business dashboard');
-async function signIn(){
-  const {error} = await sb.auth.signInWithPassword({email:em.value,password:pw.value});
-  if(error) lerr.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`; else init();
+const code = sessionStorage.getItem('ownerCode');
+const bid = new URLSearchParams(location.search).get('id');
+if(!code || !bid) location.href = code ? 'owner.html' : 'businesses.html';
+logoA.innerHTML = logo('Owner');
+plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
+soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
+const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
+const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
+const eur = n => '\u20ac' + Number(n||0).toLocaleString(undefined,{maximumFractionDigits:0});
+const VISIT_VALUE = 5;
+let D = null, P = null, period = 'week';
+function chart(rows, lk, vk){
+  const W = 640, H = 220, pl = 28, pb = 26, pt = 14, n = rows.length || 1;
+  const mx = Math.max(1, ...rows.map(r=>r[vk])), bw = (W-pl-8)/n;
+  const step = Math.ceil(n/12);
+  let g = '';
+  for(let i=0;i<=3;i++){ const y = pt + (H-pt-pb)*(1-i/3); g += `<line x1='${pl}' x2='${W-8}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-6}' y='${y+4}' text-anchor='end'>${Math.round(mx*i/3)}</text>`; }
+  const bars = rows.map((r,i)=>{ const h = Math.max(r[vk]?3:0, r[vk]/mx*(H-pt-pb)); const x = pl + i*bw + bw*.15; return `<rect class='b' x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.7).toFixed(1)}' height='${h.toFixed(1)}' rx='4' fill='url(#gr)'><title>${esc(r[lk])}: ${r[vk]}</title></rect>${i%step===0?`<text x='${(x+bw*.35).toFixed(1)}' y='${H-8}' text-anchor='middle'>${esc(r[lk])}</text>`:''}`; }).join('');
+  return `<svg class='chart' viewBox='0 0 ${W} ${H}'><defs><linearGradient id='gr' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F3FF85'/><stop offset='1' stop-color='#B5E100'/></linearGradient></defs>${g}${bars}</svg>`;
 }
-function signOut(){ sb.auth.signOut().then(()=>location.reload()); }
-async function init(){
-  const {data:{user}} = await sb.auth.getUser();
-  if(!user){login.style.display='block';app.style.display='none';return}
-  login.style.display='none';
-  const {data:bm} = await sb.from('business_members').select('business_id').eq('user_id',user.id).limit(1).maybeSingle();
-  if(!bm){document.body.innerHTML=`<div class='wrap'><h1>No business linked</h1><p class='muted'>This account is not linked to a business.</p></div>`;return}
-  bizId = bm.business_id; app.style.display='block';
-  const {data:b} = await sb.from('businesses').select('name').eq('id',bizId).single();
-  bizName.textContent = b.name;
-  const {data:bp} = await sb.from('business_plans').select('plan_code').eq('business_id',bizId).maybeSingle();
-  if(bp && bp.plan_code) planPill.textContent = String(bp.plan_code).replace(/^./,c=>c.toUpperCase());
-  const {data:p} = await sb.from('programs').select('*').eq('business_id',bizId).limit(1).maybeSingle();
-  if(p){programId=p.id;visitsReq.value=p.visits_required;rewardName.value=p.reward_name;bdayDays.value=p.birthday_reward_days}
-  await loadData(); loadCampaigns();
+function periodData(){
+  if(period==='day') return {rows:D.hours.map(h=>({l:String(h.h).padStart(2,'0'),v:h.v})), total:D.visits_today, label:'Today, by hour'};
+  if(period==='week') return {rows:D.days.map(d=>({l:d.d,v:d.v})), total:D.visits_7, label:'Last 7 days'};
+  if(period==='month') return {rows:D.month.map(d=>({l:d.d,v:d.v})), total:D.visits_30, label:'This month, by day'};
+  return {rows:D.months.map(m=>({l:m.m,v:m.v})), total:D.visits_year, label:'Last 12 months'};
 }
-async function loadData(){
-  const [c,m,v,r] = await Promise.all([
-    sb.from('cards').select('id,member_id,holder_name,birthday,created_at').eq('business_id',bizId),
-    sb.from('members').select('id,parent_name,marketing_consent').eq('business_id',bizId),
-    sb.from('visits').select('card_id,visit_day').eq('business_id',bizId),
-    sb.from('rewards').select('id',{count:'exact',head:true}).eq('business_id',bizId).eq('status','redeemed')]);
-  cards = c.data||[]; (m.data||[]).forEach(x=>membersMap[x.id]=x);
-  const today = new Date().toLocaleDateString('en-CA',{timeZone:'Atlantic/Canary'});
-  let t=0; (v.data||[]).forEach(x=>{visitCount[x.card_id]=(visitCount[x.card_id]||0)+1; if(x.visit_day===today) t++});
-  sToday.textContent=t; sRed.textContent=r.count||0;
-  const wk = Date.now()-7*864e5; sNew.textContent = cards.filter(x=>new Date(x.created_at)>wk).length;
-  const now = new Date(); sBday.textContent = cards.filter(x=>{ if(!x.birthday) return false; const d=new Date(x.birthday); d.setFullYear(now.getFullYear()); if(d<now) d.setFullYear(now.getFullYear()+1); return d-now<=30*864e5; }).length;
-  renderMembers();
+function render(){
+  const pd = periodData();
+  const peak = pd.rows.reduce((a,b)=>b.v>a.v?b:a, {l:'-',v:0});
+  const avg = pd.rows.length ? (pd.total/pd.rows.length) : 0;
+  document.getElementById('an').innerHTML = `<div class='ptabs noprint'>${['day','week','month','year'].map(p=>`<button data-p='${p}' class='${p===period?'on':''}'>${cap(p)}</button>`).join('')}</div>
+  <div class='kpis'>
+    <div class='glass'><div class='muted'>Visits</div><div class='big'>${pd.total}</div><div class='muted'>${esc(pd.label)}</div></div>
+    <div class='glass'><div class='muted'>Busiest</div><div class='big'>${esc(peak.l)}</div><div class='muted'>${peak.v} visits</div></div>
+    <div class='glass'><div class='muted'>Average per bar</div><div class='big'>${avg.toFixed(1)}</div><div class='muted'>visits</div></div>
+    <div class='glass'><div class='muted'>Est. visit value</div><div class='big'>${eur(pd.total*VISIT_VALUE)}</div><div class='muted'>placeholder ${eur(VISIT_VALUE)} per visit</div></div>
+  </div>
+  <div class='glass'><h2>Visits</h2><p class='muted' style='margin:0 0 8px'>${esc(pd.label)}</p>${chart(pd.rows.map(r=>({l:r.l,v:r.v})),'l','v')}</div>`;
 }
-function renderMembers(){
-  const s = q.value.toLowerCase(), need = Number(visitsReq.value)||5;
-  rows.innerHTML = cards.map(c=>({c,m:membersMap[c.member_id]||{}}))
-    .filter(({c,m})=>(c.holder_name+' '+(m.parent_name||'')).toLowerCase().includes(s))
-    .map(({c,m})=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(c.holder_name)}</td><td>${(visitCount[c.id]||0)%need}/${need}</td><td>${m.marketing_consent?'Yes':'No'}</td></tr>`).join('')
-    || `<tr><td colspan='4' class='muted'>No members yet</td></tr>`;
+function draw(){
+  const planLine = D.plan ? `${cap(D.plan)} (${D.billing||'monthly'})` : 'No plan';
+  const sched = P && P.downgrade_to ? `<div class='banner ok' style='margin:0 0 12px'>Downgrade to ${esc(cap(P.downgrade_to))} scheduled for ${esc(P.downgrade_on)}.</div>` : '';
+  main.innerHTML = `<div class='hero2'><div class='lg'>${okImg(D.logo)?`<img src='${D.logo}' alt=''>`:esc((D.name||'?').charAt(0).toUpperCase())}</div>
+  <div><h1>${esc(D.name)}</h1><span class='pill ${D.plan?'lime':''}'>${esc(planLine)}</span> <span class='pill'>${esc(cap(D.status))}</span></div>
+  <div class='acts'><button class='btn' id='openSet'>Open settings</button><button class='btn ghost' id='exportBtn'>Export PDF</button></div></div>
+  <div id='msg'></div>
+  <div class='kpis'>
+    <div class='glass'><div class='muted'>Members</div><div class='big'>${D.cards}</div></div>
+    <div class='glass'><div class='muted'>Visits today</div><div class='big'>${D.visits_today}</div></div>
+    <div class='glass'><div class='muted'>Rewards redeemed</div><div class='big'>${D.rewards}</div></div>
+    <div class='glass'><div class='muted'>Visits, 30 days</div><div class='big'>${D.visits_30}</div></div>
+  </div>
+  <div id='an'></div>
+  <div class='two'>
+  <div class='glass'><h2>Staff</h2><table><thead><tr><th>Name</th><th>New 4-digit PIN</th></tr></thead><tbody>${D.staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' (inactive)'}</td><td><div class='sp'><input inputmode='numeric' maxlength='4' placeholder='0000' data-sid='${esc(s.id)}'><button class='btn ghost' data-setpin='${esc(s.id)}'>Set</button></div></td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No staff yet</td></tr>`}</tbody></table></div>
+  <div class='glass'><h2>Join QR</h2><p class='muted'>${esc(D.join)}</p><img src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(D.join)}' style='border-radius:10px;background:#fff;padding:8px' alt='QR'></div>
+  </div>
+  <div class='glass' style='margin-top:16px'><h2>Members</h2><table><thead><tr><th>Name</th><th>Code</th><th>Visits</th><th>Joined</th></tr></thead><tbody>${D.members.map(m=>`<tr><td>${esc(m.name||'-')}</td><td>${esc(m.code)}</td><td>${m.visits}</td><td>${new Date(m.created).toLocaleDateString()}</td></tr>`).join('')||`<tr><td colspan='4' class='muted'>No members yet</td></tr>`}</tbody></table></div>
+  <div class='glass ctlbox'><h2>Manage business</h2>
+    <div class='ctl'><label>Business name</label><div class='row'><input id='eName' value='${esc(D.name)}'><div><button class='btn' id='saveName'>Save name</button></div></div></div>
+    <div class='ctl'><label>Downgrade to Essential</label>${sched}<div class='row'><select id='dgWhen'><option value='now'>Immediately</option><option value='period_end'>At the end of the paid period</option></select><div><button class='btn ghost' id='dgBtn'>Downgrade</button></div></div></div>
+    <div class='ctl'><label>Archive</label><p class='muted' style='margin:0 0 8px'>Hides the business and blocks its sign-in. Data is kept and it can be restored.</p><button class='btn ghost' id='arBtn'>${D.status==='active'?'Archive business':'Restore business'}</button></div>
+    <div class='ctl'><label>Delete permanently</label><p class='muted' style='margin:0 0 8px'>Removes the business and all its data. This cannot be undone. Type the business name to confirm.</p><div class='row'><input id='delName' placeholder='${esc(D.name)}'><div><button class='btn danger' id='delBtn'>Delete forever</button></div></div></div>
+  </div>`;
+  render();
 }
-async function saveProgram(){
-  const body = {visits_required:+visitsReq.value,reward_name:rewardName.value,birthday_reward_days:+bdayDays.value};
-  const {error} = programId ? await sb.from('programs').update(body).eq('id',programId) : {error:{message:'No program found'}};
-  perr.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Saved</div>`;
+async function load(){
+  await sb.rpc('owner_apply_due',{p_code:code});
+  const a = await sb.rpc('owner_business',{p_code:code,p_id:bid});
+  if(a.error){ main.innerHTML = `<div class='glass'><h2>Not found</h2><p class='muted'>${esc(a.error.message)}</p><a class='btn' href='owner.html'>Back</a></div>`; return; }
+  D = a.data;
+  const b = await sb.rpc('owner_business_plan',{p_code:code,p_id:bid}); P = b.data || null;
+  draw();
 }
-async function saveCampaign(){
-  const {error} = await sb.from('campaigns').insert({business_id:bizId,title:ct.value,message:cm.value,kind:'custom',status:'draft'});
-  cerr.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : `<div class='banner ok'>Draft saved</div>`;
-  if(!error){ct.value='';cm.value='';loadCampaigns()}
-}
-async function loadCampaigns(){
-  const {data} = await sb.from('campaigns').select('title,status').eq('business_id',bizId).order('created_at',{ascending:false});
-  camps.innerHTML = (data||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('') || `<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
-}
-init().catch(e=>{document.body.innerHTML = `<div style='padding:24px;color:#fff;font-family:sans-serif'><h2>Error</h2><pre>${esc(e.message)}</pre></div>`});
+const say = (ok,t) => { const m = document.getElementById('msg'); if(m) m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; };
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.p){ period = t.dataset.p; render(); return; }
+  if(t.id==='exportBtn'){ window.print(); return; }
+  if(t.id==='openSet'){ const r = await sb.rpc('owner_open_settings',{p_code:code,p_id:bid}); if(r.error) return say(false,r.error.message); location.href = 'settings.html?token=' + r.data.token; return; }
+  if(t.id==='saveName'){ const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:eName.value,p_status:D.status}); if(r.error) return say(false,r.error.message); await load(); say(true,'Name saved.'); return; }
+  if(t.id==='dgBtn'){ const r = await sb.rpc('owner_downgrade_business',{p_code:code,p_id:bid,p_when:dgWhen.value}); if(r.error) return say(false,r.error.message); await load(); say(true, dgWhen.value==='now' ? 'Downgraded to Essential.' : 'Downgrade scheduled.'); return; }
+  if(t.id==='arBtn'){ const next = D.status==='active' ? 'archived' : 'active'; const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:D.name,p_status:next}); if(r.error) return say(false,r.error.message); await load(); say(true, next==='archived' ? 'Business archived.' : 'Business restored.'); return; }
+  if(t.id==='delBtn'){ if(delName.value.trim() !== D.name) return say(false,'Type the exact business name to confirm.'); const r = await sb.rpc('owner_delete_business',{p_code:code,p_id:bid,p_mode:'permanent'}); if(r.error) return say(false,r.error.message); location.href = 'owner.html'; return; }
+  if(t.dataset.setpin){ const inp = document.querySelector(`input[data-sid='${t.dataset.setpin}']`); const r = await sb.rpc('owner_set_staff_pin',{p_code:code,p_staff_id:t.dataset.setpin,p_pin:inp.value.trim()}); if(r.error) return say(false,r.error.message); inp.value=''; say(true,'Staff PIN updated.'); return; }
+});
+load();
 </script></body></html>

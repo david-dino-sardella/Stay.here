@@ -16,26 +16,43 @@
 .nt{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px}
 .nt .row{margin-top:10px}.nt .btn{margin:0;padding:9px 14px;font-size:13px}
 .nt.none{text-align:center;color:var(--muted);font-size:14px;background:none}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:16px}
+.bcard{display:block;color:#fff;text-decoration:none;padding:20px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(14,7,60,.5));border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 32px rgba(8,2,60,.28);transition:transform .3s var(--pop),border-color .25s ease}
+.bcard:hover{transform:translateY(-4px);border-color:var(--lime)}
+.bcard.arch{opacity:.55}
+.bh{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.bh b{font-size:17px;display:block;overflow-wrap:anywhere}
+.lg{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;overflow:hidden;flex:none}
+.lg img{width:100%;height:100%;object-fit:contain;padding:5px}
+.bs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.bs b{display:block;font-size:22px;font-weight:900;letter-spacing:-.04em}
+.bs span{font-size:12px;color:var(--muted)}
+.spark{width:100%;height:34px;display:block}
+.hint2{font-size:12px;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
 <div class='wrap wide'>
 <div class='topbar'><div id='logoA'></div><div>
 <div class='bellWrap' id='bellWrap'><button class='bellBtn' id='bellBtn' type='button' aria-label='Notifications'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/></svg><span class='bdg' id='badge'>0</span></button><div class='bellPanel' id='bellPanel'></div></div>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='soLink'>Sign out</a></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='newLink'>New business</a><a href='#' id='soLink'>Sign out</a></div></div>
 </div></div>
-<h1>Owner dashboard</h1>
+<h1>Overview</h1>
 <div id='err'></div>
-<div class='glass'><h2>Create business</h2>
+<div class='grid4'>
+<div class='glass'><div class='muted'>Businesses</div><div class='stat' id='tBiz'>0</div></div>
+<div class='glass'><div class='muted'>Visits today</div><div class='stat' id='tToday'>0</div></div>
+<div class='glass'><div class='muted'>Visits, 30 days</div><div class='stat' id='t30'>0</div></div>
+<div class='glass'><div class='muted'>Monthly plan revenue</div><div class='stat' id='tRev'>€0</div></div>
+</div>
+<div class='bgrid' id='bgrid'></div>
+<div class='glass' id='createBox' style='display:none'><h2>New business</h2>
 <div class='row'><div style='flex:1'><label>Business name</label><input id='newName' placeholder='e.g. Flipper Club'></div>
 <div style='align-self:end'><button class='btn' onclick='createBiz()'>Create business</button></div></div>
 <div id='cMsg'></div><div id='qrBox'></div>
 </div>
-<div class='glass'><h2>Plan requests</h2><div id='pending'></div></div>
-<div class='glass'><h2>Businesses</h2>
-<table><thead><tr><th>Business</th><th>Plan</th><th>Billing</th><th>Cards</th><th>Status</th><th>Join link</th></tr></thead><tbody id='biz'></tbody></table></div>
 <div class='glass'><h2>History</h2>
-<table><thead><tr><th>Business</th><th>Requested</th><th>Result</th><th>When</th></tr></thead><tbody id='hist'></tbody></table></div>
+<table><thead><tr><th>Business</th><th>What</th><th>Result</th><th>When</th></tr></thead><tbody id='hist'></tbody></table></div>
 </div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -44,35 +61,51 @@ if(!code) location.href='businesses.html';
 logoA.innerHTML = logo('Owner');
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
+const PRICE = {essential:{monthly:25,yearly:250/12}, plus:{monthly:40,yearly:400/12}};
+const mrr = b => { const p = PRICE[b.plan]; return (p && b.status==='active') ? (b.billing==='yearly' ? p.yearly : p.monthly) : 0; };
 const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
+const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
+function spark(m){
+  const a = (m||[]).map(x=>x.v), mx = Math.max(1, ...a), w = 120, h = 34, bw = w/Math.max(1,a.length);
+  return `<svg class='spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${a.map((v,i)=>{const bh=Math.max(2,v/mx*h);return `<rect x='${(i*bw+1).toFixed(1)}' y='${(h-bh).toFixed(1)}' width='${(bw-2).toFixed(1)}' height='${bh.toFixed(1)}' rx='2' fill='${i===a.length-1?'#D4FF00':'rgba(255,255,255,.35)'}'/>`}).join('')}</svg>`;
+}
 plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
+newLink.onclick = e => { e.preventDefault(); plusBtn.parentElement.classList.remove('open'); createBox.style.display='block'; createBox.scrollIntoView({behavior:'smooth'}); newName.focus(); };
 bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
 document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); });
 async function createBiz(){
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
   if(error) return cMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
   cMsg.innerHTML = `<div class='banner ok'>Created ${esc(data.name)}. Company PIN: <b>${esc(data.pin)}</b></div>`;
-  qrBox.innerHTML = `<div class='glass' style='margin-top:12px'><h3>${esc(data.name)} — join QR</h3><p class='muted'>${esc(joinUrl(data.id))}</p>${qrImg(data.id)}</div>`;
+  qrBox.innerHTML = `<div style='margin-top:12px'><p class='muted'>${esc(joinUrl(data.id))}</p>${qrImg(data.id)}</div>`;
   newName.value=''; load();
 }
 async function load(){
+  await sb.rpc('owner_apply_due',{p_code:code});
   const {data,error} = await sb.rpc('owner_overview',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  const reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = (data.resets||[]).filter(r=>r.status==='pending');
-  const n = pend.length + resets.length;
+  const list = data.businesses||[], reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = data.resets||[], rp = resets.filter(r=>r.status==='pending');
+  const n = pend.length + rp.length;
   badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
   document.title = (n?'('+n+') ':'')+'Owner';
-  const items = pend.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='plan' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='plan' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`)
-    .concat(resets.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> asks to reset its admin PIN</div><div class='muted'>${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='reset' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='reset' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`));
+  const btns = (t,id) => `<div class='row'><button class='btn' data-t='${t}' data-id='${esc(id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='${t}' data-id='${esc(id)}' data-ok='0'>Decline</button></div>`;
+  const items = pend.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div>${btns('plan',r.id)}</div>`)
+    .concat(rp.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> asks to reset its admin PIN</div><div class='muted'>${esc(when(r.created_at))}</div>${btns('reset',r.id)}</div>`));
   bellPanel.innerHTML = items.join('') || `<div class='nt none'>No new notifications</div>`;
-  pending.innerHTML = pend.map(r=>`<div class='glass' style='margin-bottom:12px'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div><div class='row'><button class='btn' data-t='plan' data-id='${esc(r.id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='plan' data-id='${esc(r.id)}' data-ok='0'>Decline</button></div></div>`).join('') || `<div class='muted'>No pending requests.</div>`;
-  biz.innerHTML = (data.businesses||[]).map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(cap(b.plan))}</td><td>${esc(b.billing||'-')}</td><td>${b.cards}</td><td>${esc(b.status)}</td><td>${b.id?`<a href='${joinUrl(b.id)}' target='_blank'>Open</a> <button class='btn ghost' onclick="document.getElementById('qr-${esc(b.id)}').style.display='block'">QR</button><div id='qr-${esc(b.id)}' style='display:none;margin-top:8px'>${qrImg(b.id)}</div>`:'-'}</td></tr>`).join('');
-  const done = reqs.filter(r=>r.status!=='pending');
-  hist.innerHTML = done.map(r=>`<tr><td>${esc(r.business)}</td><td>${esc(cap(r.requested_plan))}</td><td>${esc(cap(r.status))}</td><td>${esc(when(r.decided_at))}</td></tr>`).join('') || `<tr><td colspan='4' class='muted'>Nothing yet</td></tr>`;
+  const act = list.filter(b=>b.status==='active');
+  tBiz.textContent = act.length;
+  tToday.textContent = list.reduce((s,b)=>s+b.visits_today,0);
+  t30.textContent = list.reduce((s,b)=>s+b.visits_30,0);
+  tRev.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
+  bgrid.innerHTML = list.map(b=>`<a class='bcard ${b.status==='active'?'':'arch'}' href='business.html?id=${esc(b.id)}'><div class='bh'><div class='lg'>${okImg(b.logo)?`<img src='${b.logo}' alt=''>`:esc((b.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(b.name)}</b><span class='pill ${b.plan?'lime':''}'>${esc(cap(b.plan))}</span>${b.status!=='active'?` <span class='pill'>${esc(cap(b.status))}</span>`:''}</div></div><div class='bs'><div><b>${b.visits_today}</b><span>Today</span></div><div><b>${b.visits_30}</b><span>30 days</span></div><div><b>${b.cards}</b><span>Members</span></div></div>${spark(b.months)}<div class='hint2'>Visits per month, last 12 months</div></a>`).join('') || `<div class='glass muted'>No businesses yet. Use + to add one.</div>`;
+  const rows = reqs.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:`Plan: ${cap(r.requested_plan)}`,s:r.status,t:r.decided_at}))
+    .concat(resets.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:'Admin PIN reset',s:r.status,t:r.decided_at})))
+    .sort((a,b)=>new Date(b.t)-new Date(a.t));
+  hist.innerHTML = rows.map(r=>`<tr><td>${esc(r.b)}</td><td>${esc(r.w)}</td><td>${esc(cap(r.s))}</td><td>${esc(when(r.t))}</td></tr>`).join('') || `<tr><td colspan='4' class='muted'>Nothing yet</td></tr>`;
 }
-async function decide(e){
+bellPanel.onclick = async e => {
   const b = e.target.closest('button[data-t]'); if(!b) return;
   b.disabled = true;
   const ok = b.dataset.ok==='1';
@@ -81,7 +114,6 @@ async function decide(e){
     : await sb.rpc('owner_decide_request',{p_code:code,p_request_id:b.dataset.id,p_approve:ok});
   err.innerHTML = error ? `<div class='banner err'>${esc(error.message)}</div>` : '';
   load();
-}
-pending.onclick = decide; bellPanel.onclick = decide;
+};
 load(); setInterval(load, 20000);
 </script></body></html>
