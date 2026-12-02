@@ -39,6 +39,10 @@ input.t:focus{border-color:var(--a);background:rgba(255,255,255,.18);box-shadow:
 .info .r{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}.info .r:last-child{border:0}.info small{display:block;opacity:.7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-bottom:3px}.info a{color:var(--a)}
 details.tos{margin-top:14px;font-size:13px;opacity:.9}details.tos summary{cursor:pointer;text-align:center;text-decoration:underline}details.tos div{margin-top:10px;white-space:pre-wrap;line-height:1.5;background:rgba(0,0,0,.18);border-radius:14px;padding:14px}
 .link{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;display:block;margin:16px auto 0}
+.cc{margin-top:22px;text-align:center}
+.cc .box{margin-top:12px;display:flex;gap:10px;animation:rise .4s var(--ease) both}
+.cc .box input{flex:1;text-align:center;letter-spacing:6px;font-weight:700}
+.cc .box .btn{width:auto;padding:15px 22px}
 .foot{text-align:center;margin-top:30px;font-size:12px;opacity:.85;letter-spacing:.02em}
 .foot b{font-weight:900;font-size:14px;letter-spacing:-.03em}.foot i{font-style:normal;color:var(--a)}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#14102e;color:#fff;padding:13px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .4s var(--pop);z-index:9;max-width:90vw;text-align:center}
@@ -74,8 +78,27 @@ function showJoin(){
   <div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>
   <div class='field'><label class='l' for='ph'>Phone</label><input class='t' id='ph' type='tel' autocomplete='tel' inputmode='tel' placeholder='Phone number'></div>
   <label class='check'><input type='checkbox' id='co'><span>Send me offers and news. I can unsubscribe any time.</span></label>
-  <button class='btn' id='jb' type='submit'>Get my card</button></form>${extras()}`;
+  <button class='btn' id='jb' type='submit'>Get my card</button></form>${extras()}
+  <div class='cc'><button class='link' id='ccBtn' type='button' style='margin:0 auto'>Insert card code</button><div id='ccBox'></div></div>`;
   $('#f').onsubmit=join;
+  $('#ccBtn').onclick=openCode;
+}
+function openCode(){
+  $('#ccBtn').style.display='none';
+  $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='6' placeholder='000000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
+  const inp=$('#ccIn');inp.focus();
+  const go=async()=>{
+    const v=inp.value.trim();
+    if(v.length!==6)return $('#ccErr').innerHTML=`<div class='error'>Enter your 6 digit card code.</div>`;
+    $('#ccGo').disabled=true;
+    const {data,error}=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:v});
+    $('#ccGo').disabled=false;
+    if(error||!data||!data.ok)return $('#ccErr').innerHTML=`<div class='error'>Card not found.</div>`;
+    localStorage.setItem(KEY,data.card_code);
+    showCard(data,'Welcome back!');
+  };
+  $('#ccGo').onclick=go;
+  inp.onkeydown=e=>{if(e.key==='Enter')go()};
 }
 function extras(){
   const c=info.card||{};let h='';

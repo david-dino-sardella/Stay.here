@@ -88,13 +88,16 @@ async function load(){
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
   const yr = await sb.rpc('owner_years',{p_code:code});
   const years = {}; (yr.data||[]).forEach(y=>{ years[y.id] = y; });
+  const ri = await sb.rpc('owner_reset_info',{p_code:code});
+  const who = {}; (ri.data||[]).forEach(x=>{ who[x.id] = x; });
   const list = data.businesses||[], reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = data.resets||[], rp = resets.filter(r=>r.status==='pending');
   const n = pend.length + rp.length;
   badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
   document.title = (n?'('+n+') ':'')+'Owner';
   const btns = (t,id) => `<div class='row'><button class='btn' data-t='${t}' data-id='${esc(id)}' data-ok='1'>Approve</button><button class='btn ghost' data-t='${t}' data-id='${esc(id)}' data-ok='0'>Decline</button></div>`;
+  const whoLine = id => { const w = who[id]; return w && w.name ? `<div class='muted'>${esc(w.name)}${w.role?' \u00b7 '+esc(w.role):''}</div>` : ''; };
   const items = pend.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> wants <b>${esc(cap(r.requested_plan))}</b> (${esc(r.billing)})</div><div class='muted'>Now: ${esc(cap(r.current_plan))} \u00b7 ${esc(when(r.created_at))}</div>${btns('plan',r.id)}</div>`)
-    .concat(rp.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> asks to reset its admin PIN</div><div class='muted'>${esc(when(r.created_at))}</div>${btns('reset',r.id)}</div>`));
+    .concat(rp.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> forgot a PIN</div>${whoLine(r.id)}<div class='muted'>${esc(when(r.created_at))}</div>${btns('reset',r.id)}</div>`));
   bellPanel.innerHTML = items.join('') || `<div class='nt none'>No new notifications</div>`;
   const act = list.filter(b=>b.status==='active');
   tBiz.textContent = act.length;
@@ -103,7 +106,7 @@ async function load(){
   tRev.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
   bgrid.innerHTML = list.map(b=>{ const y = years[b.id]; return `<a class='bcard ${b.status==='active'?'':'arch'}' href='business.html?id=${esc(b.id)}'><div class='bh'><div class='lg'>${okImg(b.logo)?`<img src='${b.logo}' alt=''>`:esc((b.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(b.name)}</b><span class='pill ${b.plan?'lime':''}'>${esc(cap(b.plan))}</span>${b.status!=='active'?` <span class='pill'>${esc(cap(b.status))}</span>`:''}</div></div><div class='bs'><div><b>${b.visits_today}</b><span>Today</span></div><div><b>${b.visits_30}</b><span>30 days</span></div><div><b>${b.cards}</b><span>Members</span></div></div>${spark(y?y.months:b.months)}<div class='hint2'>Visits per month${y?', since '+esc(y.from):', last 12 months'}</div></a>`; }).join('') || `<div class='glass muted'>No businesses yet. Use + to add one.</div>`;
   const rows = reqs.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:`Plan: ${cap(r.requested_plan)}`,s:r.status,t:r.decided_at}))
-    .concat(resets.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:'Admin PIN reset',s:r.status,t:r.decided_at})))
+    .concat(resets.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:'PIN reset'+(who[r.id]&&who[r.id].name?' ('+who[r.id].name+')':''),s:r.status,t:r.decided_at})))
     .sort((a,b)=>new Date(b.t)-new Date(a.t));
   hist.innerHTML = rows.map(r=>`<tr><td>${esc(r.b)}</td><td>${esc(r.w)}</td><td>${esc(cap(r.s))}</td><td>${esc(when(r.t))}</td></tr>`).join('') || `<tr><td colspan='4' class='muted'>Nothing yet</td></tr>`;
 }
