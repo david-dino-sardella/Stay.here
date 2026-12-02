@@ -28,11 +28,12 @@
 .btn.danger{background:linear-gradient(160deg,#ff8aa0,var(--danger) 50%,#d93354);color:#fff}
 .sp{display:flex;gap:8px;align-items:center}.sp input{width:90px;padding:9px 12px;text-align:center}.sp .btn{margin:0;padding:9px 14px;font-size:13px;width:auto}
 .brand{display:none}
+textarea{min-height:90px;resize:vertical}
 @media (max-width:760px){.two{grid-template-columns:1fr}.hero2 .acts{margin-left:0;width:100%}}
 @media print{
   html,body{background:#fff!important;color:#111!important}
   *{color:#111!important;box-shadow:none!important;text-shadow:none!important}
-  .topbar,.noprint,.acts,.ctlbox,.ptabs{display:none!important}
+  .topbar,.noprint,.acts,.ctlbox,.ptabs,.msgbox{display:none!important}
   .glass{background:#fff!important;border:1px solid #ccc!important;backdrop-filter:none!important;break-inside:avoid}
   .chart rect.b{fill:#481dff!important}.chart text{fill:#444!important}
   .brand{display:block;font-weight:900;font-size:22px;margin-bottom:6px}
@@ -106,6 +107,10 @@ function draw(){
   <div class='glass'><h2>Staff</h2><table><thead><tr><th>Name</th><th>New 4-digit PIN</th></tr></thead><tbody>${D.staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' (inactive)'}</td><td><div class='sp'><input inputmode='numeric' maxlength='4' placeholder='0000' data-sid='${esc(s.id)}'><button class='btn ghost' data-setpin='${esc(s.id)}'>Set</button></div></td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No staff yet</td></tr>`}</tbody></table></div>
   <div class='glass'><h2>Join QR</h2><p class='muted'>${esc(D.join)}</p><img src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(D.join)}' style='border-radius:10px;background:#fff;padding:8px' alt='QR'></div>
   </div>
+  <div class='glass msgbox' style='margin-top:16px'><h2>Send a message</h2><p class='muted' style='margin:0 0 4px'>It appears in this business's bell until they mark it as read.</p>
+    <label>Title</label><input id='mTitle' maxlength='80' placeholder='e.g. New feature'>
+    <label>Message</label><textarea id='mBody' maxlength='500' placeholder='Write your message...'></textarea>
+    <button class='btn' id='sendMsg'>Send to ${esc(D.name)}</button></div>
   <div class='glass' style='margin-top:16px'><h2>Members</h2><table><thead><tr><th>Name</th><th>Code</th><th>Visits</th><th>Joined</th></tr></thead><tbody>${D.members.map(m=>`<tr><td>${esc(m.name||'-')}</td><td>${esc(m.code)}</td><td>${m.visits}</td><td>${new Date(m.created).toLocaleDateString()}</td></tr>`).join('')||`<tr><td colspan='4' class='muted'>No members yet</td></tr>`}</tbody></table></div>
   <div class='glass ctlbox'><h2>Manage business</h2>
     <div class='ctl'><label>Business name</label><div class='row'><input id='eName' value='${esc(D.name)}'><div><button class='btn' id='saveName'>Save name</button></div></div></div>
@@ -123,12 +128,13 @@ async function load(){
   const b = await sb.rpc('owner_business_plan',{p_code:code,p_id:bid}); P = b.data || null;
   draw();
 }
-const say = (ok,t) => { const m = document.getElementById('msg'); if(m) m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; };
+const say = (ok,t) => { const m = document.getElementById('msg'); if(m){ m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; m.scrollIntoView({behavior:'smooth',block:'center'}); } };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
   if(t.dataset.p){ period = t.dataset.p; render(); return; }
   if(t.id==='exportBtn'){ window.print(); return; }
   if(t.id==='openSet'){ const r = await sb.rpc('owner_open_settings',{p_code:code,p_id:bid}); if(r.error) return say(false,r.error.message); location.href = 'settings.html?token=' + r.data.token; return; }
+  if(t.id==='sendMsg'){ const r = await sb.rpc('owner_send_notice',{p_code:code,p_business_id:bid,p_title:mTitle.value,p_body:mBody.value}); if(r.error) return say(false,r.error.message); mTitle.value=''; mBody.value=''; say(true,'Message sent to '+D.name+'.'); return; }
   if(t.id==='saveName'){ const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:eName.value,p_status:D.status}); if(r.error) return say(false,r.error.message); await load(); say(true,'Name saved.'); return; }
   if(t.id==='dgBtn'){ const r = await sb.rpc('owner_downgrade_business',{p_code:code,p_id:bid,p_when:dgWhen.value}); if(r.error) return say(false,r.error.message); await load(); say(true, dgWhen.value==='now' ? 'Downgraded to Essential.' : 'Downgrade scheduled.'); return; }
   if(t.id==='arBtn'){ const next = D.status==='active' ? 'archived' : 'active'; const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:D.name,p_status:next}); if(r.error) return say(false,r.error.message); await load(); say(true, next==='archived' ? 'Business archived.' : 'Business restored.'); return; }

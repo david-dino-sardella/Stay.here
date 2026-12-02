@@ -11,10 +11,22 @@
 .bellBtn:hover,.bellWrap.open .bellBtn{transform:scale(1.08);border-color:var(--lime)}
 .bellBtn svg{width:20px;height:20px}
 .bdg{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:var(--lime);color:var(--night);font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
-.bellPanel{position:absolute;right:-54px;top:52px;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;padding:10px;border-radius:20px;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(8,2,60,.5);opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .25s ease,transform .3s var(--pop);z-index:60}
+.bellPanel{position:absolute;right:-54px;top:52px;width:min(380px,calc(100vw - 28px));max-height:70vh;overflow:auto;padding:10px;border-radius:20px;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(8,2,60,.5);opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .25s ease,transform .3s var(--pop);z-index:60}
 .bellWrap.open .bellPanel{opacity:1;transform:none;pointer-events:auto}
-.nt{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px;font-size:14px}
+.nt{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px;font-size:14px;border:1px solid transparent}
+.nt.unread{border-color:var(--lime);background:rgba(212,255,0,.08)}
+.nt b{display:block;margin-bottom:2px}
+.nt .when{font-size:12px;color:var(--muted);margin-top:4px}
+.nt .mk{margin-top:8px;background:none;border:1px solid var(--glass-b);color:#fff;border-radius:99px;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer}
+.nt .mk:hover{border-color:var(--lime)}
 .nt.none{text-align:center;color:var(--muted);background:none}
+.markall{display:block;margin:0 0 8px auto;background:none;border:0;color:var(--lime);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
+.two2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.two2>.glass{margin:0}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.qrbox img{width:170px;height:170px;border-radius:12px;background:#fff;padding:8px}
+.chart{width:100%;height:auto;display:block}.chart text{fill:rgba(255,255,255,.7);font-size:11px;font-family:inherit}
+@media (max-width:760px){.two2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -33,6 +45,10 @@
 <div class='glass'><div class='muted'>New members (7 days)</div><div class='stat' id='sNew'>0</div></div>
 <div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRed'>0</div></div>
 <div class='glass'><div class='muted'>Birthdays (30 days)</div><div class='stat' id='sBday'>0</div></div>
+</div>
+<div class='two2'>
+<div class='glass'><h2>Visits, last 7 days</h2><div id='weekChart'></div></div>
+<div class='glass'><h2>Join QR</h2><div class='qrbox'><img id='qrImg' alt='Join QR' style='display:none'><div class='muted' id='qrTxt'>Loading...</div></div></div>
 </div>
 <div class='glass' id='secStaff'>
 <h2>Staff counter</h2>
@@ -65,6 +81,13 @@ logoA.innerHTML = logo('Company');
 let overview=null, animating=false;
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
+const when = t => t ? new Date(t).toLocaleString() : '';
+function weekSvg(rows){
+  const W=420,H=170,pl=24,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.v)),bw=(W-pl-6)/n;
+  let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+4}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}
+  const bars=rows.map((r,i)=>{const h=Math.max(r.v?3:0,r.v/mx*(H-pt-pb)),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='4' fill='url(#wg)'><title>${esc(r.d)}: ${r.v}</title></rect><text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.d)}</text>`}).join('');
+  return `<svg class='chart' viewBox='0 0 ${W} ${H}'><defs><linearGradient id='wg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F3FF85'/><stop offset='1' stop-color='#B5E100'/></linearGradient></defs>${g}${bars}</svg>`;
+}
 function lock(el,on,label){
   el.classList.toggle('locked',on);
   const old=el.querySelector('.lockmsg'); if(old) old.remove();
@@ -97,6 +120,9 @@ async function load(){
   pendingBox.innerHTML = data.pending_request ? `<div class='banner ok' style='margin:0 0 16px'>Plan change requested: ${esc(cap(data.pending_request))}. Waiting for approval.</div>` : '';
   if(!animating) applyPlan(data.plan||null, !!data.plan && data.unlock_seen===false);
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
+  weekChart.innerHTML=weekSvg(data.week||[]);
+  const join=`https://stay-here.saveaseat.workers.dev/customer.html?biz=${data.business.id}`;
+  qrImg.src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`; qrImg.style.display='block'; qrTxt.textContent='Customers scan this to join.';
   programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';
   camps.innerHTML=(data.campaigns||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
   renderMembers();
@@ -134,15 +160,28 @@ document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellW
 async function loadBell(){
   const {data,error} = await sb.rpc('company_notices',{p_pin:pin});
   if(error) return;
-  const items=(data||[]).slice(0,10).map(n=>{
+  const all=(data||[]).slice(0,30);
+  let unread=0;
+  const items=all.map(n=>{
+    if(n.kind==='message'){
+      if(!n.read) unread++;
+      return `<div class='nt ${n.read?'':'unread'}'><b>${esc(n.title)}</b>${esc(n.body)}<div class='when'>${esc(when(n.at))}</div>${n.read?'':`<button class='mk' data-id='${esc(n.id)}'>Mark as read</button>`}</div>`;
+    }
     let t='';
     if(n.kind==='plan') t = n.status==='pending' ? `Plan change requested: ${esc(cap(n.plan))} (${esc(n.billing)})` : n.status==='approved' ? `Plan change approved: ${esc(cap(n.plan))}` : `Plan change declined: ${esc(cap(n.plan))}`;
     else t = n.status==='pending' ? 'Admin PIN reset requested' : n.status==='approved' ? 'Admin PIN reset approved' : 'Admin PIN reset declined';
-    return `<div class='nt'>${t}</div>`;
+    if(n.status==='pending') unread++;
+    return `<div class='nt'>${t}<div class='when'>${esc(when(n.at))}</div></div>`;
   });
-  const n=items.length;
-  badge.textContent=n; badge.style.display=n?'inline-flex':'none';
-  bellPanel.innerHTML=items.join('')||`<div class='nt none'>No notifications</div>`;
+  badge.textContent=unread; badge.style.display=unread?'inline-flex':'none';
+  const hasUnreadMsg=all.some(n=>n.kind==='message'&&!n.read);
+  bellPanel.innerHTML=(hasUnreadMsg?`<button class='markall' id='markAll'>Mark all as read</button>`:'')+(items.join('')||`<div class='nt none'>No notifications</div>`);
 }
-load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20_000);
+bellPanel.onclick=async e=>{
+  e.stopPropagation();
+  const one=e.target.closest('.mk'), all=e.target.closest('#markAll');
+  if(one){ await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:one.dataset.id}); loadBell(); }
+  else if(all){ await sb.rpc('company_mark_all_read',{p_pin:pin}); loadBell(); }
+};
+load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20000);
 </script></body></html>
