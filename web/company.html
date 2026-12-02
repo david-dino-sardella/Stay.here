@@ -62,7 +62,7 @@
 <div class='glass' id='secMembers'>
 <h2>Members</h2>
 <input id='q' placeholder='Search by name' oninput='renderMembers()'>
-<table><thead><tr><th>Parent</th><th>Child</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
+<table><thead><tr><th>Parent</th><th>Child</th><th>Card code</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
 </div>
 <div class='glass' id='secProgram'>
 <h2>Loyalty program</h2>
@@ -107,7 +107,9 @@ async function applyPlan(plan,animate){
   items.forEach(([el,ok,label])=>lock(el,true,label));
   if(!animate){ items.forEach(([el,ok])=>{ if(ok){ el.classList.remove('locked'); const m=el.querySelector('.lockmsg'); if(m) m.remove(); el.onclick=null; } }); return; }
   animating=true;
-  sb.rpc('company_mark_unlock_seen',{p_pin:pin});
+  const claim = await sb.rpc('company_claim_unlock',{p_pin:pin});
+  const first = !claim.error && claim.data && claim.data.first === true;
+  if(!first){ items.forEach(([el,ok])=>{ if(ok){ el.classList.remove('locked'); const m=el.querySelector('.lockmsg'); if(m) m.remove(); el.onclick=null; } }); animating=false; return; }
   await new Promise(r=>setTimeout(r,700));
   for(const [el,ok] of items){ if(ok){ await unlockAnim(el); await new Promise(r=>setTimeout(r,250)); } }
   animating=false;
@@ -130,7 +132,7 @@ async function load(){
 function renderMembers(){
   const s=q.value.toLowerCase(), need=overview?.program?.visits_required||5;
   rows.innerHTML=(overview?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s))
-    .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='4' class='muted'>No members yet</td></tr>`;
+    .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}</td><td>${esc(m.card_code||'-')}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='5' class='muted'>No members yet</td></tr>`;
 }
 function showCard(d){
   cardInfo.innerHTML=`<h2 style='margin-top:14px'>${esc(d.child_name)}</h2><div class='muted'>${d.stamps} of ${d.visits_required} visits</div>`;
