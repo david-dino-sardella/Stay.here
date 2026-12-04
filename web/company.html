@@ -17,7 +17,8 @@
 .nt.unread{border-color:var(--lime);background:rgba(212,255,0,.08)}
 .nt b{display:block;margin-bottom:2px}
 .nt .when{font-size:12px;color:var(--muted);margin-top:4px}
-.nt .mk{margin-top:8px;background:none;border:1px solid var(--glass-b);color:#fff;border-radius:99px;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer}
+.nt .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.nt .mk{background:none;border:1px solid var(--glass-b);color:#fff;border-radius:99px;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer}
 .nt .mk:hover{border-color:var(--lime)}
 .nt.none{text-align:center;color:var(--muted);background:none}
 .markall{display:block;margin:0 0 8px auto;background:none;border:0;color:var(--lime);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
@@ -53,7 +54,7 @@
 <div class='glass' id='secStaff'>
 <h2>Staff counter</h2>
 <div class='row'>
-<div><label>Card code</label><input id='cardCode' placeholder='6 digits' inputmode='numeric' maxlength='6' oninput='check()'></div>
+<div><label>Card code</label><input id='cardCode' placeholder='4 digits' inputmode='numeric' maxlength='4' oninput='check()'></div>
 <div style='align-self:end'><button class='btn' onclick='addVisit()'>Add visit</button></div>
 <div style='align-self:end'><button class='btn ghost' id='redeemBtn' onclick='redeem()' style='display:none'>Redeem reward</button></div>
 </div>
@@ -140,7 +141,7 @@ function showCard(d){
 }
 async function check(){
   result.innerHTML='';redeemBtn.style.display='none';cardInfo.innerHTML='';
-  if(cardCode.value.trim().length!==6)return;
+  if(cardCode.value.trim().length!==4)return;
   const {data,error}=await sb.rpc('customer_lookup',{p_card_code:cardCode.value.trim()});
   if(error||!data)return msg(false,"We don't recognise this code");
   showCard(data);
@@ -162,12 +163,12 @@ document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellW
 async function loadBell(){
   const {data,error} = await sb.rpc('company_notices',{p_pin:pin});
   if(error) return;
-  const all=(data||[]).slice(0,30);
+  const all=(data||[]).filter(n=>!(n.kind==='message'&&n.archived)).slice(0,30);
   let unread=0;
   const items=all.map(n=>{
     if(n.kind==='message'){
       if(!n.read) unread++;
-      return `<div class='nt ${n.read?'':'unread'}'><b>${esc(n.title)}</b>${esc(n.body)}<div class='when'>${esc(when(n.at))}</div>${n.read?'':`<button class='mk' data-id='${esc(n.id)}'>Mark as read</button>`}</div>`;
+      return `<div class='nt ${n.read?'':'unread'}'><b>${esc(n.title)}</b>${esc(n.body)}<div class='when'>${esc(when(n.at))}</div><div class='acts'>${n.read?'':`<button class='mk' data-id='${esc(n.id)}'>Mark as read</button>`}<button class='mk ar' data-id='${esc(n.id)}'>Archive</button></div></div>`;
     }
     let t='';
     if(n.kind==='plan') t = n.status==='pending' ? `Plan change requested: ${esc(cap(n.plan))} (${esc(n.billing)})` : n.status==='approved' ? `Plan change approved: ${esc(cap(n.plan))}` : `Plan change declined: ${esc(cap(n.plan))}`;
@@ -181,8 +182,9 @@ async function loadBell(){
 }
 bellPanel.onclick=async e=>{
   e.stopPropagation();
-  const one=e.target.closest('.mk'), all=e.target.closest('#markAll');
-  if(one){ await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:one.dataset.id}); loadBell(); }
+  const arch=e.target.closest('.ar'), one=e.target.closest('.mk:not(.ar)'), all=e.target.closest('#markAll');
+  if(arch){ await sb.rpc('company_archive_notice',{p_pin:pin,p_id:arch.dataset.id,p_archived:true}); loadBell(); }
+  else if(one){ await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:one.dataset.id}); loadBell(); }
   else if(all){ await sb.rpc('company_mark_all_read',{p_pin:pin}); loadBell(); }
 };
 load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20000);

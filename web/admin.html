@@ -6,7 +6,6 @@
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 <style>
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .stat{font-size:30px;font-weight:800;line-height:1.1}
 .two{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:16px}
@@ -28,10 +27,9 @@
 <body>
 <div id='app' class='wrap wide'>
 <div class='topbar'>
-<div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill'></span></div>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div>
+<div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' style='cursor:pointer' onclick="location.href='plans.html'"></span></div>
+<div><div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div></div>
 </div>
-<h1 id='bizName'>Admin</h1>
 <div class='grid4'>
 <div class='glass'><div class='muted'>Visits today</div><div class='stat' id='sToday'>0</div></div>
 <div class='glass'><div class='muted'>Last 7 days</div><div class='stat' id='sWeek'>0</div></div>
@@ -77,7 +75,6 @@ const pin=sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML=logo('Admin');
 let data=null;
-const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const when=t=>t?new Date(t).toLocaleString():'';
 function msg(el,ok,t){el.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`}
 function yearSvg(rows){
@@ -103,10 +100,16 @@ function fillProgram(){
  const p=data?.program;if(!p)return;
  rewardName.value=p.reward_name||'';stampsNeeded.value=p.visits_required||'';dailyLimit.value=p.daily_visit_limit||'';bdayDays.value=p.birthday_reward_days||'';
 }
+async function loadPlan(){
+ const {data:o}=await sb.rpc('company_overview',{p_pin:pin});
+ const pl=o&&o.plan;
+ planPill.textContent=pl?pl.charAt(0).toUpperCase()+pl.slice(1):'No plan';
+ planPill.classList.toggle('lime',!!pl);
+}
 async function load(){
  const {data:d,error}=await sb.rpc('company_admin_overview',{p_pin:pin});
  if(error){document.body.innerHTML=`<div class='wrap'><h1>Session expired</h1><p class='muted'>${esc(error.message)}</p><a class='btn' href='businesses.html'>Sign in again</a></div>`;return}
- data=d;bizName.textContent=d.business.name;
+ data=d;
  sToday.textContent=d.stats.today;sWeek.textContent=d.stats.week;sMonth.textContent=d.stats.month;sMembers.textContent=d.stats.members;sRewards.textContent=d.stats.rewards;
  const busiest=(d.year||[]).reduce((a,b)=>b.v>a.v?b:a,{v:0,m:'-'});sBusy.textContent=busiest.v?busiest.m:'-';
  yearChart.innerHTML=yearSvg(d.year||[]);yearFrom.textContent=d.year_from?`From ${d.year_from}`:'';
@@ -137,5 +140,5 @@ async function saveProgram(){
  const {error}=await sb.rpc('company_admin_save_program',{p_pin:pin,p_reward:rewardName.value,p_visits:Number(stampsNeeded.value),p_daily:Number(dailyLimit.value),p_bday:Number(bdayDays.value)});
  msg(programMsg,!error,error?error.message:'Quick settings saved');if(!error)load();
 }
-load();
+load();loadPlan();
 </script></body></html>
