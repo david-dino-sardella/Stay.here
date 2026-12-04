@@ -3,7 +3,9 @@
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Plans</title>
 <link rel='stylesheet' href='styles.css'>
-<style>#cards>.plan{animation:popin .65s var(--pop) backwards}#cards>.plan:nth-child(2){animation-delay:.12s}.plan{transition:transform .45s var(--ease),box-shadow .45s ease,border-color .45s ease;will-change:transform;transform-origin:center}.plan:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 22px 46px rgba(8,2,60,.42)}.perk{padding:7px 0}.perk b{font-weight:600}.perk div{font-size:13px;color:var(--muted);margin-top:2px}.soon{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--lime);color:var(--night);vertical-align:middle}.per{font-size:15px;font-weight:600;margin-top:2px}.save{font-size:13px;color:var(--lime);font-weight:600;min-height:20px;margin-top:2px}</style>
+<style>#cards>.plan{animation:popin .65s var(--pop) backwards}#cards>.plan:nth-child(2){animation-delay:.12s}.plan{transition:transform .45s var(--ease),box-shadow .45s ease,border-color .45s ease;will-change:transform;transform-origin:center}.plan:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 22px 46px rgba(8,2,60,.42)}.plan .detail{max-height:0;overflow:hidden;opacity:0;transition:max-height .45s var(--ease),opacity .35s ease,margin .35s ease;margin-top:0}.plan:hover .detail,.plan.open .detail{max-height:900px;opacity:1;margin-top:14px}.plan .hint{font-size:12px;color:var(--muted);margin:10px 0 0}.plan.open .hint,.plan:hover .hint{display:none}.perk{padding:7px 0}.perk b{font-weight:600}.perk div{font-size:13px;color:var(--muted);margin-top:2px}.soon{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--lime);color:var(--night);vertical-align:middle}.per{font-size:15px;font-weight:600;margin-top:2px}.save{font-size:13px;color:var(--lime);font-weight:600;min-height:20px;margin-top:2px}
+@media (hover:hover){.plan .hint{display:block}}
+</style>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 </head>
@@ -15,7 +17,7 @@
 <div id='cards' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;max-width:720px;margin:0 auto;align-items:stretch;padding-top:6px'></div>
 <div id='msg' style='max-width:720px;margin:16px auto 0'></div>
 <p class='muted' style='text-align:center;margin-top:20px'>Requests are confirmed by the Stay team. You will see the plan unlock here once it is approved.</p>
-<p class='muted' style='text-align:center;font-size:11px;opacity:.6'>Page version 3</p>
+<p class='muted' style='text-align:center;font-size:11px;opacity:.6'>Page version 4</p>
 </div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -54,7 +56,7 @@ function render(){
     else if(info.pending && info.pending.plan===p.code) btn = `<button class='btn' disabled>Requested, waiting for approval</button>`;
     else btn = `<button class='btn' data-plan='${esc(p.code)}'>Request ${esc(p.name)}</button>`;
     const perks = extra.map(f=>{ const l = LABEL[f]||[pretty(f),'']; return `<div class='perk'><b>\u2713 ${esc(l[0])}</b>${l[2]?`<span class='soon'>Coming soon</span>`:''}${l[1]?`<div>${esc(l[1])}</div>`:''}</div>`; }).join('');
-    return `<div class='glass plan' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${amt}</div><div class='per'>${per}</div><div class='save'>${note}</div><div class='muted' style='margin:14px 0 8px'>${head}</div><div style='flex:1;margin-bottom:12px'>${perks}</div>${btn}</div>`;
+    return `<div class='glass plan' data-plan-card='${esc(p.code)}' style='display:flex;flex-direction:column;margin-bottom:0;${p.code==='plus'?'border-color:var(--lime)':''}'><h2>${esc(p.name)}</h2><div class='stat'>${amt}</div><div class='per'>${per}</div><div class='save'>${note}</div><div class='hint'>Hover or tap for details</div><div class='detail'><div class='muted' style='margin:0 0 8px'>${head}</div><div>${perks}</div></div>${btn}</div>`;
   }).join('');
 }
 async function load(){
@@ -64,6 +66,8 @@ async function load(){
 }
 mBtn.onclick = ()=>{billing='monthly';render()}; aBtn.onclick = ()=>{billing='annual';render()};
 cards.onclick = async e => {
+  const card = e.target.closest('.plan');
+  if(card && !e.target.closest('button[data-plan]')){ card.classList.toggle('open'); return; }
   const b = e.target.closest('button[data-plan]'); if(!b) return;
   b.disabled = true;
   const {error} = await sb.rpc('company_request_plan',{p_pin:pin,p_plan:b.dataset.plan,p_billing:billing});
