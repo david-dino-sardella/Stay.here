@@ -12,9 +12,13 @@
 .two>.glass{margin:0}
 .chart{width:100%;height:auto;display:block}.chart text{fill:rgba(255,255,255,.7);font-size:11px;font-family:inherit}
 .search{margin-bottom:12px}
-.member{border:1px solid var(--glass-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.04)}
-.member .head{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.member .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.member{border:1px solid var(--glass-b);border-radius:16px;margin-bottom:10px;background:rgba(255,255,255,.04);overflow:hidden}
+.member .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;cursor:pointer}
+.member .row:hover{background:rgba(255,255,255,.06)}
+.member .chev{transition:transform .25s var(--pop);color:var(--muted)}
+.member.open .chev{transform:rotate(180deg);color:var(--lime)}
+.member .fields{display:none;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 14px 14px}
+.member.open .fields{display:grid}
 .staff{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0}
 .staff:last-child{border-bottom:0}
 .notice{border:1px solid var(--glass-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.05)}
@@ -86,7 +90,7 @@ function yearSvg(rows){
 function renderMembers(){
  const s=q.value.toLowerCase();
  const list=(data?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s));
- memberList.innerHTML=list.map(m=>`<div class='member'><div class='head'><div><b>${esc(m.child_name)}</b><div class='muted'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div></div><div class='muted'>${m.visits} visits</div></div><div class='fields'><div><label>Child name</label><input data-f='child' value="${esc(m.child_name||'')}"></div><div><label>Parent name</label><input data-f='parent' value="${esc(m.parent_name||'')}"></div><div><label>Email</label><input data-f='email' value="${esc(m.email||'')}"></div><div><label>Phone</label><input data-f='phone' value="${esc(m.phone||'')}"></div><div><label>Visits</label><input data-f='visits' type='number' min='0' max='500' value='${m.visits}'></div><div style='align-self:end'><label style='display:flex;gap:8px;align-items:center'><input type='checkbox' data-f='marketing' ${m.marketing?'checked':''}> Marketing consent</label></div></div><button class='btn' style='margin-top:10px' data-save='${esc(m.id)}'>Save member</button></div>`).join('')||`<div class='muted'>No members yet</div>`;
+ memberList.innerHTML=list.map(m=>`<div class='member' data-id='${esc(m.id)}'><div class='row' data-toggle='${esc(m.id)}'><div><b>${esc(m.child_name)}</b><div class='muted'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div></div><div style='display:flex;align-items:center;gap:12px'><div class='muted'>${m.visits} visits</div><div class='chev'>\u{25BE}</div></div></div><div class='fields'><div><label>Child name</label><input data-f='child' value="${esc(m.child_name||'')}"></div><div><label>Parent name</label><input data-f='parent' value="${esc(m.parent_name||'')}"></div><div><label>Email</label><input data-f='email' value="${esc(m.email||'')}"></div><div><label>Phone</label><input data-f='phone' value="${esc(m.phone||'')}"></div><div><label>Visits</label><input data-f='visits' type='number' min='0' max='500' value='${m.visits}'></div><div style='align-self:end'><label style='display:flex;gap:8px;align-items:center'><input type='checkbox' data-f='marketing' ${m.marketing?'checked':''}> Marketing consent</label></div><div style='grid-column:1/-1'><button class='btn' data-save='${esc(m.id)}'>Save member</button></div></div></div>`).join('')||`<div class='muted'>No members yet</div>`;
 }
 function renderStaff(){
  staffList.innerHTML=(data?.staff||[]).map(s=>`<div class='staff'><div><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'}</div></div><button class='btn ghost' data-staff='${esc(s.id)}'>Reset PIN</button></div>`).join('')||`<div class='muted'>No staff yet</div>`;
@@ -116,6 +120,13 @@ async function load(){
  fillProgram();renderMembers();renderStaff();renderNotices();
 }
 memberList.onclick=async e=>{
+ const t=e.target.closest('[data-toggle]');
+ if(t){
+  const box=t.closest('.member'),open=box.classList.contains('open');
+  memberList.querySelectorAll('.member.open').forEach(x=>x.classList.remove('open'));
+  if(!open)box.classList.add('open');
+  return;
+ }
  const b=e.target.closest('[data-save]');if(!b)return;
  const box=b.closest('.member'),get=f=>box.querySelector(`[data-f='${f}']`);
  const {error}=await sb.rpc('company_admin_edit_member',{p_pin:pin,p_card_id:b.dataset.save,p_child_name:get('child').value,p_parent_name:get('parent').value,p_email:get('email').value,p_phone:get('phone').value,p_marketing:get('marketing').checked,p_visits:Number(get('visits').value)});
