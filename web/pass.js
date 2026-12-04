@@ -12,7 +12,9 @@ function detectWallet(){const u=navigator.userAgent||'';if(/android/i.test(u))re
 .pass .pst.on{background:var(--sb)}.pass .pst.off{background:rgba(255,255,255,.3)}.pass .pst.off>*{opacity:.4}.pass .pst.fin{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .pass .pst img{width:62%;height:62%;object-fit:contain}
 .pass .pf{display:flex;gap:16px;padding:12px 16px}.pass .pf div{flex:1;min-width:0}.pass .pf span{font-size:15px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pass .pbc{padding:6px 16px 18px;display:flex;justify-content:center}.pass .pbc div{background:#fff;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;width:132px;height:132px}.pass .pbc img{width:100%;height:100%;display:block}
+.pass .pbc{padding:6px 16px 18px;display:flex;justify-content:center}.pass .pbc div{position:relative;background:#fff;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;width:132px;height:132px}.pass .pbc img{width:100%;height:100%;display:block}
+.pass .qrc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#14102e;font-weight:800;font-size:15px;line-height:1.05;letter-spacing:.04em;padding:4px 6px;border-radius:7px;text-align:center;box-shadow:0 0 0 3px #fff;font-family:system-ui,sans-serif}
+.pass.g .pbc div .qrc{font-size:20px;padding:5px 8px}
 .pass .qrph{width:100%;height:100%;border-radius:4px;background:repeating-conic-gradient(#14102e 0 25%,#fff 0 50%) 0 0/18px 18px}
 .pass.g{border-radius:26px}.pass.g .ph{padding:16px 18px 6px}.pass.g .pl{border-radius:50%;width:34px;height:34px}.pass.g .gt{padding:4px 18px 14px}.pass.g .gt b{display:block;font-size:24px;font-weight:600;letter-spacing:-.01em}.pass.g .gt span{opacity:.8;font-size:13px}.pass.g .pstrip{margin:0 14px;border-radius:16px;overflow:hidden}.pass.g .pf{padding:14px 18px}.pass.g .pbc{padding:6px 18px 20px}.pass.g .pbc div{width:100%;max-width:190px;height:auto;aspect-ratio:1;border-radius:18px}
 .wtag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;text-align:center;opacity:.75;margin:14px 0 8px;font-weight:700}
@@ -39,7 +41,9 @@ function passHTML(o){
   const strip=`<div class='pstrip'${pdata(o.bg)?` style='background-image:url(${o.bg})'`:''}><div class='pgrid' style='--rows:${rows};--cols:${cols};--sb:${sb}'>${st}</div></div>`;
   const logo=pdata(o.logo)||(o.logo&&/^https?:/.test(o.logo)&&!/[^A-Za-z0-9+/=:;,.?&%_~#-]/.test(o.logo))?`<img src='${o.logo}' alt=''>`:pe((o.name||'?').trim().charAt(0).toUpperCase());
   const qr=o.qr?`<img src='${o.qr}' alt='QR code'>`:`<div class='qrph'></div>`;
-  const bc=`<div class='pbc'><div>${qr}</div></div>`;
+  const digits=String(o.code||'').replace(/\D/g,''),half=Math.ceil(digits.length/2);
+  const cb=o.qr&&digits.length>=4?`<span class='qrc'>${pe(digits.slice(0,half))}<br>${pe(digits.slice(half))}</span>`:'';
+  const bc=`<div class='pbc'><div>${qr}${cb}</div></div>`;
   const base=`background:${c};color:${t}`;
   if(o.platform==='google'){
     return `<div class='pass g' style='${base}'><div class='ph'><div class='pl'>${logo}</div><div class='pn'>${pe(o.name)}</div></div><div class='gt'><b>${pe(o.label||'Loyalty card')}</b><span>${filled} of ${need} stamps</span></div>${strip}<div class='pf'><div><small>Reward</small><span>${pe(o.reward)}</span></div><div><small>${o.holder?'Name':'Card'}</small><span>${pe(o.holder||o.label||'')}</span></div></div>${bc}</div>`;
