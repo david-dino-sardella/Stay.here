@@ -29,11 +29,13 @@
 .sp{display:flex;gap:8px;align-items:center}.sp input{width:90px;padding:9px 12px;text-align:center}.sp .btn{margin:0;padding:9px 14px;font-size:13px;width:auto}
 .brand{display:none}
 textarea{min-height:90px;resize:vertical}
+.tgl{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:14px}.tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
+.mini{background:none;border:1px solid var(--glass-b);color:#fff;border-radius:99px;font:inherit;font-size:12px;font-weight:700;padding:6px 14px;cursor:pointer}.mini:hover{border-color:var(--lime)}
 @media (max-width:760px){.two{grid-template-columns:1fr}.hero2 .acts{margin-left:0;width:100%}}
 @media print{
   html,body{background:#fff!important;color:#111!important}
   *{color:#111!important;box-shadow:none!important;text-shadow:none!important}
-  .topbar,.noprint,.acts,.ctlbox,.ptabs,.msgbox{display:none!important}
+  .topbar,.noprint,.acts,.ctlbox,.ptabs,.msgbox,.mini,#editBox{display:none!important}
   .glass{background:#fff!important;border:1px solid #ccc!important;backdrop-filter:none!important;break-inside:avoid}
   .chart rect.b{fill:#481dff!important}.chart text{fill:#444!important}
   .brand{display:block;font-weight:900;font-size:22px;margin-bottom:6px}
@@ -112,7 +114,8 @@ function draw(){
     <label>Title</label><input id='mTitle' maxlength='80' placeholder='e.g. New feature'>
     <label>Message</label><textarea id='mBody' maxlength='500' placeholder='Write your message...'></textarea>
     <button class='btn' id='sendMsg'>Send to ${esc(D.name)}</button></div>
-  <div class='glass' style='margin-top:16px'><h2>Members</h2><table><thead><tr><th>Name</th><th>Code</th><th>Visits</th><th>Joined</th></tr></thead><tbody>${D.members.map(m=>`<tr><td>${esc(m.name||'-')}</td><td>${esc(m.code)}</td><td>${m.visits}</td><td>${new Date(m.created).toLocaleDateString()}</td></tr>`).join('')||`<tr><td colspan='4' class='muted'>No members yet</td></tr>`}</tbody></table></div>
+  <div class='glass' style='margin-top:16px'><h2>Members</h2><table><thead><tr><th>Name</th><th>Code</th><th>Visits</th><th>Joined</th><th></th></tr></thead><tbody>${D.members.map(m=>`<tr><td>${esc(m.name||'-')}</td><td>${esc(m.code)}</td><td>${m.visits}</td><td>${new Date(m.created).toLocaleDateString()}</td><td><button class='mini' data-edit='${esc(m.id)}'>Edit</button></td></tr>`).join('')||`<tr><td colspan='5' class='muted'>No members yet</td></tr>`}</tbody></table></div>
+  <div id='editBox'></div>
   <div class='glass ctlbox'><h2>Manage business</h2>
     <div class='ctl'><label>Business name</label><div class='row'><input id='eName' value='${esc(D.name)}'><div><button class='btn' id='saveName'>Save name</button></div></div></div>
     <div class='ctl'><label>Downgrade to Essential</label>${sched}<div class='row'><select id='dgWhen'><option value='now'>Immediately</option><option value='period_end'>At the end of the paid period</option></select><div><button class='btn ghost' id='dgBtn'>Downgrade</button></div></div></div>
@@ -133,9 +136,21 @@ async function load(){
   draw();
 }
 const say = (ok,t) => { const m = document.getElementById('msg'); if(m){ m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; m.scrollIntoView({behavior:'smooth',block:'center'}); } };
+function editForm(c){
+  document.getElementById('editBox').innerHTML = `<div class='glass' style='margin-top:16px'><h2>Edit member</h2><p class='muted' style='margin:0 0 4px'>Card code ${esc(c.card_code)}. Changes save immediately.</p>
+  <div class='row'><div><label>Child name</label><input id='fChild' maxlength='80' value='${esc(c.child_name)}'></div><div><label>Parent name</label><input id='fParent' maxlength='80' value='${esc(c.parent_name)}'></div></div>
+  <div class='row'><div><label>Email</label><input id='fEmail' type='email' value='${esc(c.email||'')}'></div><div><label>Phone</label><input id='fPhone' value='${esc(c.phone||'')}'></div></div>
+  <label>Total visits</label><input id='fVisits' inputmode='numeric' maxlength='3' value='${esc(c.visits)}'>
+  <label class='tgl'><input type='checkbox' id='fMkt' ${c.marketing?'checked':''}>Marketing consent</label>
+  <div class='row' style='margin-top:6px'><div><button class='btn' id='saveMember' data-card='${esc(c.id)}'>Save changes</button></div><div><button class='btn ghost' id='cancelMember'>Cancel</button></div></div></div>`;
+  document.getElementById('editBox').scrollIntoView({behavior:'smooth',block:'center'});
+}
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
   if(t.dataset.p){ period = t.dataset.p; render(); return; }
+  if(t.dataset.edit){ const r = await sb.rpc('owner_card_info',{p_code:code,p_card_id:t.dataset.edit}); if(r.error) return say(false,r.error.message); editForm(r.data); return; }
+  if(t.id==='cancelMember'){ document.getElementById('editBox').innerHTML=''; return; }
+  if(t.id==='saveMember'){ const v = parseInt(fVisits.value,10); if(isNaN(v)) return say(false,'Visits must be a number.'); const r = await sb.rpc('owner_edit_member',{p_code:code,p_card_id:t.dataset.card,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMkt.checked,p_visits:v}); if(r.error) return say(false,r.error.message); await load(); say(true,'Member updated.'); return; }
   if(t.id==='exportBtn'){ window.print(); return; }
   if(t.id==='openSet'){ const r = await sb.rpc('owner_open_settings',{p_code:code,p_id:bid}); if(r.error) return say(false,r.error.message); location.href = 'settings.html?token=' + r.data.token; return; }
   if(t.id==='sendMsg'){ const r = await sb.rpc('owner_send_notice',{p_code:code,p_business_id:bid,p_title:mTitle.value,p_body:mBody.value}); if(r.error) return say(false,r.error.message); mTitle.value=''; mBody.value=''; say(true,'Message sent to '+D.name+'.'); return; }

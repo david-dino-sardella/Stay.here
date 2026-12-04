@@ -85,11 +85,11 @@ function showJoin(){
 }
 function openCode(){
   $('#ccBtn').style.display='none';
-  $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='6' placeholder='000000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
+  $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='6' placeholder='0000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
   const inp=$('#ccIn');inp.focus();
   const go=async()=>{
     const v=inp.value.trim();
-    if(v.length!==6)return $('#ccErr').innerHTML=`<div class='error'>Enter your 6 digit card code.</div>`;
+    if(v.length<4)return $('#ccErr').innerHTML=`<div class='error'>Enter your 4 digit card code.</div>`;
     $('#ccGo').disabled=true;
     const {data,error}=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:v});
     $('#ccGo').disabled=false;
@@ -123,7 +123,7 @@ async function join(e){
 }
 function passOpts(p){
   const d=cur.d,c=info.card||{},need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need;
-  return {platform:p,name:info.name,logo:info.logo_url,color:c.cardColor||info.primary_color,text:c.textColor||'#ffffff',bg:info.card_bg,stampBg:c.stampBg||'#c080ff',icon:c.icon||'\u2b50',finalIcon:c.finalIcon===undefined?'\ud83c\udf81':c.finalIcon,need,filled,reward:info.program?info.program.reward_name:'Reward',label:c.label||'Loyalty card',holder:d.child_name,qr:'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data='+encodeURIComponent(cur.code)};
+  return {platform:p,name:info.name,logo:info.logo_url,color:c.cardColor||info.primary_color,text:c.textColor||'#ffffff',bg:info.card_bg,stampBg:c.stampBg||'#c080ff',icon:c.icon||'\u2b50',finalIcon:c.finalIcon===undefined?'\ud83c\udf81':c.finalIcon,need,filled,reward:info.program?info.program.reward_name:'Reward',label:c.label||'Loyalty card',holder:d.child_name,code:cur.code,qr:'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&ecc=H&data='+encodeURIComponent(cur.code)};
 }
 function drawPass(){
   const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));
