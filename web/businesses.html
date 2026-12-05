@@ -11,6 +11,8 @@
 .keys button:active{transform:scale(.95);box-shadow:inset 0 2px 6px rgba(8,2,60,.28),0 1px 3px rgba(8,2,60,.18)}
 .forgot{display:block;margin:18px auto 0;background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .forgot:hover{color:#fff}
+.pinAlert{position:fixed;left:50%;bottom:28px;transform:translate(-50%,24px);background:#14102e;border:1px solid rgba(255,77,109,.45);color:#fff;padding:13px 20px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.45,.5,1);z-index:200;max-width:90vw;text-align:center}
+.pinAlert.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body><div class='wrap'>
@@ -18,20 +20,21 @@
 <h1>Company<br>sign in</h1>
 <p class='muted'>Enter your PIN. It opens by itself.</p>
 <div class='dots' id='dots'></div>
-<div id='msg'></div>
 <div class='keys' id='keys'></div>
 <a class='forgot' id='forgotBtn' href='forgot.html'>I forgot my PIN</a>
 </div>
+<div class='pinAlert' id='pinAlert'></div>
 <script>
 document.getElementById('top').innerHTML = logo('Stay');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let pin = '', done = false, idle = null;
+let pin = '', done = false, idle = null, alertT = null;
 const MAX = 8, MIN = 4;
 function draw(){ dots.innerHTML = Array.from({length:Math.max(4,pin.length)},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
-function add(k){ if(done||pin.length>=MAX) return; pin+=k; msg.innerHTML=''; draw(); clearTimeout(idle); if(pin.length===4) tryLogin(false,false); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true),650); }
-function back(){ pin=pin.slice(0,-1); msg.innerHTML=''; draw(); clearTimeout(idle); }
-function clearPin(){ pin=''; msg.innerHTML=''; draw(); clearTimeout(idle); }
-function wrong(t){ msg.innerHTML=`<div class='banner err'>${t||'Wrong PIN'}</div>`; pin=''; draw(); }
+function alertMsg(t){ const el=document.getElementById('pinAlert'); el.textContent=t||'Wrong PIN'; el.classList.add('show'); clearTimeout(alertT); alertT=setTimeout(()=>el.classList.remove('show'),2600); }
+function add(k){ if(done||pin.length>=MAX) return; pin+=k; draw(); clearTimeout(idle); if(pin.length===4) tryLogin(false,false); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true),650); }
+function back(){ pin=pin.slice(0,-1); draw(); clearTimeout(idle); }
+function clearPin(){ pin=''; draw(); clearTimeout(idle); }
+function wrong(t){ alertMsg(t||'Wrong PIN'); pin=''; draw(); }
 function go(){ clearTimeout(idle); if(pin.length===4) tryLogin(false,false).then(()=>{ if(!done && pin.length===4) wrong(); }); else tryLogin(true,false); }
 keys.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k='${k}'>${k}</button>`).join('');
 keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='⌫') back(); else if(k==='✓') go(); else add(k); };
