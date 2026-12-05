@@ -38,7 +38,7 @@ textarea{min-height:90px;resize:vertical}
 <body>
 <div class='wrap wide'>
 <div class='topbar'><div id='logoA'></div><div><a class='btn ghost' href='owner.html'>Overview</a>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='owner.html'>Overview</a><a href='#' id='soLink'>Sign out</a></div></div></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='owner.html'>Overview</a><a href='legal.html?doc=terms&edit=1'>Terms and Privacy</a><a href='#' id='soLink'>Sign out</a></div></div></div></div>
 <h1>Control center</h1>
 <p class='muted' style='margin:0 0 18px'>Set up the whole system from one place.</p>
 <div id='msg'></div>
@@ -106,6 +106,8 @@ function draw(){
     <label>Repeat new code</label><input id='nCode2' type='password' autocomplete='new-password'>
     <button class='btn ghost' id='changeCode'>Change owner code</button>
     <p class='hint2'>Use something that is not a company PIN. You stay signed in after changing it.</p></div></div>
+  <h2>Legal</h2>
+  <div class='grid2'><div class='glass'><h3>Terms and Privacy Policy</h3><p class='muted'>Write the Terms and Conditions and the Privacy Policy shown across the whole system. Only you see the editor. Everyone else sees a read-only page.</p><a class='btn' href='legal.html?doc=terms&edit=1'>Edit Terms and Privacy</a></div></div>
   <h2>Data and system</h2>
   <div class='grid2'><div class='glass'><h3>Export</h3><p class='muted'>Download all businesses with plan, status and key numbers as a spreadsheet file.</p><button class='btn ghost' id='exportCsv'>Download CSV</button></div>
   <div class='glass'><h3>System</h3><p class='muted' style='margin:0'>Join link domain</p><p style='margin:4px 0 12px;font-weight:700;overflow-wrap:anywhere'>stay-here.saveaseat.workers.dev</p><p class='muted' style='margin:0'>Database</p><p style='margin:4px 0 0;font-weight:700'>Supabase, eu-west-1</p></div></div>`;
