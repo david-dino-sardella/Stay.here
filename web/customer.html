@@ -48,7 +48,7 @@ details.tos{margin-top:14px;font-size:13px;opacity:.9}details.tos summary{cursor
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#14102e;color:#fff;padding:13px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .4s var(--pop);z-index:9;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .error{background:#FF4D6D;color:#fff;border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;margin:0 0 14px}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{transform:none}}
 @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -68,16 +68,20 @@ function theme(d){const r=document.documentElement.style;r.setProperty('--p',d.p
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function head(sub){$('#head').innerHTML=`<div class='mark' id='mark'></div><h1>${E(info.name)}</h1><p class='sub'>${E(sub)}</p>`;if(info.logo_url){const i=new Image();i.alt='';i.src=info.logo_url;$('#mark').appendChild(i)}else{$('#mark').textContent=(info.name||'?').trim().charAt(0).toUpperCase()}}
 function fail(t,m){$('#head').innerHTML='';$('#view').innerHTML=`<div class='panel'><h1 style='font-size:24px'>${E(t)}</h1><p class='sub'>${E(m)}</p></div>`}
+function jf(){const f=info.join_fields||{};return {email:f.email!==false,phone:f.phone!==false,birthday:!!f.birthday,marketing:f.marketing!==false}}
 function showJoin(){
   const p=info.program;
   if(!p){head('Loyalty club');$('#view').innerHTML=`<div class='panel'><p class='sub'>This business is still setting up its loyalty program. Please check back soon.</p></div>`;return}
   head(`Join and earn ${p.reward_name} every ${p.visits_required} visits`);
+  const f=jf();
   $('#view').innerHTML=`<form class='panel' id='f' novalidate><div id='ferr'></div>
   <div class='field'><label class='l' for='pn'>Parent name</label><input class='t' id='pn' autocomplete='name' placeholder='Your name'></div>
   <div class='field'><label class='l' for='cn'>Child name</label><input class='t' id='cn' placeholder='Child name'></div>
-  <div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>
-  <div class='field'><label class='l' for='ph'>Phone</label><input class='t' id='ph' type='tel' autocomplete='tel' inputmode='tel' placeholder='Phone number'></div>
-  <label class='check'><input type='checkbox' id='co'><span>Send me offers and news. I can unsubscribe any time.</span></label>
+  ${f.email?`<div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>`:''}
+  ${f.phone?`<div class='field'><label class='l' for='ph'>Phone</label><input class='t' id='ph' type='tel' autocomplete='tel' inputmode='tel' placeholder='Phone number'></div>`:''}
+  ${f.birthday?`<div class='field'><label class='l' for='bd'>Birthday</label><input class='t' id='bd' type='date'></div>`:''}
+  ${f.marketing?`<label class='check'><input type='checkbox' id='co' checked><span>Send me offers and news. I can unsubscribe any time.</span></label>`:''}
+  <label class='check'><input type='checkbox' id='pv' checked><span>I agree to the privacy policy and terms.</span></label>
   <button class='btn' id='jb' type='submit'>Get my card</button></form>${extras()}
   <div class='cc'><button class='link' id='ccBtn' type='button' style='margin:0 auto'>Insert card code</button><div id='ccBox'></div></div>`;
   $('#f').onsubmit=join;
@@ -85,11 +89,11 @@ function showJoin(){
 }
 function openCode(){
   $('#ccBtn').style.display='none';
-  $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='6' placeholder='0000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
+  $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='4' placeholder='0000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
   const inp=$('#ccIn');inp.focus();
   const go=async()=>{
     const v=inp.value.trim();
-    if(v.length<4)return $('#ccErr').innerHTML=`<div class='error'>Enter your 4 digit card code.</div>`;
+    if(v.length!==4)return $('#ccErr').innerHTML=`<div class='error'>Enter your 4 digit card code.</div>`;
     $('#ccGo').disabled=true;
     const {data,error}=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:v});
     $('#ccGo').disabled=false;
@@ -114,11 +118,13 @@ async function join(e){
   const pn=$('#pn').value.trim(),cn=$('#cn').value.trim();
   const er=m=>$('#ferr').innerHTML=`<div class='error'>${E(m)}</div>`;
   if(!pn||!cn)return er('Please add the parent and child names.');
-  const b=$('#jb');b.disabled=true;b.innerHTML="<span class='spin'></span>Creating your card";
-  const {data,error}=await sb.rpc('customer_join',{p_business_id:biz,p_parent_name:pn,p_child_name:cn,p_email:$('#em').value,p_phone:$('#ph').value,p_marketing_consent:$('#co').checked});
+  if(!$('#pv').checked)return er('Please accept the privacy policy and terms.');
+  const f=jf(),b=$('#jb');b.disabled=true;b.innerHTML="<span class='spin'></span>Creating your card";
+  const args={p_business_id:biz,p_parent_name:pn,p_child_name:cn,p_email:f.email?$('#em').value:'',p_phone:f.phone?$('#ph').value:'',p_marketing_consent:f.marketing?$('#co').checked:false};
+  const call=f.birthday?sb.rpc('customer_join_with_birthday',{...args,p_birthday:$('#bd').value||null}):sb.rpc('customer_join',args);
+  const {data,error}=await call;
   if(error){b.disabled=false;b.textContent='Get my card';return er(/program/i.test(error.message)?'This business is still setting up. Please try again soon.':error.message)}
   localStorage.setItem(KEY,data.card_code);
-  data.card_code=data.card_code;
   showCard(data,'Welcome! Your card is ready.');
 }
 function passOpts(p){
