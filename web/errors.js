@@ -1,9 +1,11 @@
 (function(){
   if(window.friendlyError) return;
   const RULES = [
+    [/contact_required/i, 'Please add an email address or a phone number so we can find your card.'],
     [/members_business_phone_key|phone.*(already|duplicate)/i, 'This phone number is already registered with this business. Use "Insert card code" to open the existing card, or ask the staff to find it.'],
     [/members_business_email_key|email.*(already|duplicate)/i, 'This email address is already registered with this business.'],
     [/visits_card_day_seq_key/i, 'This visit could not be saved. Please try again.'],
+    [/visits_source_check/i, 'This visit could not be saved. Please try again.'],
     [/pin.*(already|duplicate|unique|in use)|(staff|admin).*pin.*key|duplicate key.*pin/i, 'This PIN is already in use. Please choose a different one.'],
     [/slug.*key|businesses_slug/i, 'A business with this name or link already exists. Please choose a different one.'],
     [/duplicate key value|unique constraint/i, 'This already exists. Please use a different value.'],
