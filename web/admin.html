@@ -18,7 +18,7 @@
 .ranges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .ranges button{border:1px solid var(--glass-b);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:12px;cursor:pointer;transition:background .2s ease,border-color .2s ease}
 .ranges button.on{background:#2f6bff;border-color:#2f6bff;color:#fff}
-.rangeBtn{background:#2f6bff!important;border-color:#2f6bff!important;color:#fff!important;border-radius:999px!important}
+.rangeBtn{white-space:nowrap;border-radius:18px!important}
 .unit{font-size:12px;color:var(--muted);margin:-6px 0 8px}
 .mtools{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
@@ -75,7 +75,7 @@
 <div class='topbar'>
 <div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' onclick="location.href='plans.html'"></span></div>
 <div class='tbR'>
-<div class='plusWrap' id='rangeWrap'><button class='rangeBtn' id='rangeBtn' type='button' aria-label='Time span'>30 days</button><div class='plusMenu' id='rangeMenu'><a href='#' data-period='7'>Last 7 days</a><a href='#' data-period='30' class='on'>Last 30 days</a><a href='#' data-period='month'>This month</a><a href='#' data-period='today'>Today</a><a href='#' data-period='180'>Last 6 months</a><a href='#' data-period='365'>Last year</a><a href='#' data-period='all'>All time</a></div></div>
+<div class='plusWrap' id='rangeWrap'><button class='rangeBtn' id='rangeBtn' type='button' aria-label='Time span'>30 days</button><div class='plusMenu' id='rangeMenu'><a href='#' data-period='today'>Today</a><a href='#' data-period='7'>Last 7 days</a><a href='#' data-period='30' class='on'>Last 30 days</a><a href='#' data-period='month'>This month</a><a href='#' data-period='180'>Last 6 months</a><a href='#' data-period='365'>Last year</a><a href='#' data-period='all'>All time</a></div></div>
 <button class='limeBtn' id='pdfBtn' type='button' aria-label='Download PDF' title='Download PDF'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4v11'/><path d='M7 11l5 5 5-5'/><path d='M5 20h14'/></svg></button>
 <div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div>
 </div>
