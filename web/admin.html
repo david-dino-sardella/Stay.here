@@ -36,7 +36,15 @@
 </style>
 </head>
 <body>
-<div id='app' class='wrap wide'>
+<div id='lock' class='wrap'>
+<div class='topbar'><div id='logoL'></div><a class='btn ghost' href='company.html'>Back to dashboard</a></div>
+<div class='glass' style='text-align:center;max-width:400px;margin:0 auto'>
+<h2 id='lTitle'>Admin PIN</h2><p class='muted' id='lSub'>Enter your 4-digit admin PIN to open Admin.</p>
+<div class='dots' id='dotsEl'></div><div id='lMsg'></div><div class='keys' id='keys'></div>
+<a class='btn' id='toSet' href='settings.html' style='display:none;margin-top:14px'>Create admin PIN in Settings</a>
+</div>
+</div>
+<div id='app' class='wrap wide' style='display:none'>
 <div class='topbar'>
 <div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' style='cursor:pointer' onclick="location.href='plans.html'"></span></div>
 <div><div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div></div>
@@ -91,8 +99,9 @@
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const pin=sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
+logoL.innerHTML=logo('Admin');
 logoA.innerHTML=logo('Admin');
-let data=null;
+let data=null,buf='';
 const when=t=>t?new Date(t).toLocaleString():'';
 function msg(el,ok,t){el.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`}
 function line(rows,key,color){
@@ -170,5 +179,25 @@ archiveList.onclick=async e=>{
  const b=e.target.closest('[data-restore]');if(!b)return;
  await sb.rpc('company_archive_notice',{p_pin:pin,p_id:b.dataset.restore,p_archived:false});load();
 };
-load();loadPlan();
+function drawDots(){dotsEl.innerHTML=[0,1,2,3].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join('')}
+function press(k){lMsg.innerHTML='';if(k==='⌫'){buf=buf.slice(0,-1);drawDots();return}if(k==='✓'){return tryUnlock()}if(buf.length<4){buf+=k;drawDots();if(buf.length===4)tryUnlock()}}
+keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
+keys.onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k2)};
+document.addEventListener('keydown',e=>{if(lock.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
+async function tryUnlock(){
+ if(buf.length<4){msg(lMsg,false,'Use 4 digits');return}
+ const mine=buf;
+ const {data:u,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});
+ buf='';drawDots();
+ if(error){msg(lMsg,false,error.message);return}
+ if(!u||!u.ok){msg(lMsg,false,u&&u.error==='not_set'?'No admin PIN yet. Create one in Settings.':'Wrong admin PIN');return}
+ lock.style.display='none';app.style.display='block';
+ load();loadPlan();
+}
+(async()=>{
+ drawDots();
+ const {data:s,error}=await sb.rpc('company_settings_status',{p_pin:pin});
+ if(error){location.href='businesses.html';return}
+ if(!s.admin_pin_set){lTitle.textContent='Admin PIN needed';lSub.textContent='Admin is locked. Create your admin PIN in Settings first.';keys.style.display='none';dotsEl.style.display='none';toSet.style.display='inline-flex'}
+})();
 </script></body></html>
