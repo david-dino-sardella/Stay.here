@@ -29,7 +29,7 @@ input[type=file]{display:none}
 .btn::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg);animation:shine 5.5s ease-in-out infinite;z-index:-1;pointer-events:none}
 @keyframes shine{0%,60%{left:-60%}100%{left:140%}}
 .btn:not(:disabled):hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -3px 7px rgba(80,110,0,.2),0 6px 14px rgba(8,2,60,.4)}
-.btn:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:inset 0 2px 6px rgba(80,110,0,.3)}
+.btn:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:inset 0 2px 6px rgba(0,0,0,.3)}
 .btn.ghost{color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,60,.55));border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(8,2,60,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .btn.ghost::after{display:none}
 .btn.ghost:not(:disabled):hover{border-color:var(--lime);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px rgba(8,2,60,.4)}
@@ -47,7 +47,7 @@ input[type=file]{display:none}
 .code{font-size:34px;font-weight:900;letter-spacing:6px}
 .banner{border-radius:16px;padding:14px 16px;font-weight:600;margin-top:12px;animation:popin .5s var(--pop) both;overflow-wrap:anywhere}
 .banner.ok{background:linear-gradient(160deg,#F3FF85,var(--lime) 55%,#B5E100);color:var(--night)}
-.banner.err{background:var(--danger);color:#fff}
+.banner.err{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 28px));margin:0;background:var(--danger);color:#fff;border-radius:18px;padding:14px 18px;font-weight:700;font-size:15px;line-height:1.35;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.38);pointer-events:none;animation:popin .4s var(--pop) both}
 table{width:100%;border-collapse:collapse}
 td,th{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;font-size:14px;vertical-align:middle}
 th{font-weight:600;color:var(--muted);white-space:nowrap}
@@ -78,7 +78,7 @@ tbody tr:hover{background:rgba(255,255,255,.06)}
 .unlocking{animation:flash 1.2s ease}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(212,255,0,0)}35%{box-shadow:0 0 0 6px rgba(212,255,0,.6),0 0 40px rgba(212,255,0,.5)}100%{box-shadow:0 0 0 0 rgba(212,255,0,0)}}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes popin{from{opacity:0;transform:translate(-50%,14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .wrap>*{animation:rise .65s var(--ease) backwards}
 .wrap>*:nth-child(2){animation-delay:.06s}.wrap>*:nth-child(3){animation-delay:.12s}.wrap>*:nth-child(4){animation-delay:.18s}.wrap>*:nth-child(5){animation-delay:.24s}.wrap>*:nth-child(6){animation-delay:.3s}.wrap>*:nth-child(7){animation-delay:.36s}.wrap>*:nth-child(8){animation-delay:.42s}
 .grid4>*{animation:popin .6s var(--pop) backwards}
