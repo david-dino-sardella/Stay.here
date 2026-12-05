@@ -11,12 +11,17 @@
 .kpis .big{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.05em;line-height:1}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px;align-items:start}
 .grid2>.glass{margin:0}
-.feat{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.feat span{font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--glass-b)}
 .tgl{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:14px}
 .tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
 textarea{min-height:90px;resize:vertical}
 .hint2{font-size:13px;color:var(--muted);margin:8px 0 0}
+.ftg{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
+.ftg:last-child{border-bottom:0}
+.ftg span:first-child{flex:1}
+.ftg .sw{flex:none;width:34px;height:20px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;transition:background .2s ease}
+.ftg .sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.34,1.45,.5,1)}
+.ftg.on .sw{background:var(--lime)}
+.ftg.on .sw::after{transform:translateX(14px)}
 .xhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .xhead h3{margin:0}
 .xtotal{font-size:13px;color:var(--muted);margin-bottom:6px}
@@ -61,8 +66,12 @@ const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${
 let C = null, X = {expenses:[],total:0};
 function openX(){ xDate.value = new Date().toISOString().slice(0,10); xModal.classList.add('open'); setTimeout(()=>xName.focus(),50); }
 function closeX(){ xModal.classList.remove('open'); }
+function featureToggles(planCode){
+  const all = [...new Set(C.features.map(f=>f.feature))].sort();
+  const on = new Set(C.features.filter(f=>f.plan===planCode).map(f=>f.feature));
+  return all.map(f=>`<div class='ftg ${on.has(f)?'on':''}' data-feat='${esc(f)}' data-plan='${esc(planCode)}'><span>${esc(nice(f))}</span><span class='sw'></span></div>`).join('') || `<div class='muted'>No features</div>`;
+}
 function draw(){
-  const feats = p => C.features.filter(f=>f.plan===p).map(f=>`<span>${esc(nice(f.feature))}</span>`).join('') || `<span>None</span>`;
   const d = C.defaults || {};
   main.innerHTML = `
   <div class='kpis'>
@@ -76,8 +85,8 @@ function draw(){
     <label>Plan name</label><input data-f='name' data-p='${esc(p.code)}' value='${esc(p.name)}' maxlength='30'>
     <div class='row'><div><label>Monthly price (EUR)</label><input data-f='monthly' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.monthly)}'></div><div><label>Yearly price (EUR)</label><input data-f='annual' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.annual)}'></div></div>
     <button class='btn' data-save-plan='${esc(p.code)}'>Save ${esc(p.name)}</button>
-    <label>Included features</label><div class='feat'>${feats(p.code)}</div>
-    <p class='hint2'>Features are shown here for reference. Switching them on or off is not built yet.</p></div>`).join('')}</div>
+    <label>Included features</label><div>${featureToggles(p.code)}</div>
+    <p class='hint2'>Switch a feature on or off for this plan. Changes save instantly.</p></div>`).join('')}</div>
   <div class='glass' style='margin-bottom:16px'>
     <div class='xhead'><h2 style='margin:0'>Expenses</h2><button class='limeBtn' id='xOpen' type='button' aria-label='Add expense' title='Add expense'>+</button></div>
     <div class='xtotal' id='xTotal'></div>
@@ -117,6 +126,16 @@ async function load(){
 const cents = v => Math.round(parseFloat(String(v).replace(',','.'))*100);
 xModal.onclick = e => { if(e.target===xModal) closeX(); };
 document.addEventListener('click', async e => {
+  const ft = e.target.closest('.ftg');
+  if(ft){
+    const plan = ft.dataset.plan, feat = ft.dataset.feat, enable = !ft.classList.contains('on');
+    ft.classList.toggle('on', enable);
+    const r = await sb.rpc('owner_feature_set',{p_code:code,p_plan:plan,p_feature:feat,p_enabled:enable});
+    if(r.error){ ft.classList.toggle('on', !enable); return say(false,r.error.message); }
+    if(enable){ if(!C.features.some(f=>f.plan===plan&&f.feature===feat)) C.features.push({plan,feature:feat}); }
+    else C.features = C.features.filter(f=>!(f.plan===plan&&f.feature===feat));
+    return;
+  }
   const t = e.target.closest('button'); if(!t) return;
   if(t.id==='xOpen'){ openX(); return; }
   if(t.id==='xClose'){ closeX(); return; }
