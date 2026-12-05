@@ -17,6 +17,11 @@
 .tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
 textarea{min-height:90px;resize:vertical}
 .hint2{font-size:13px;color:var(--muted);margin:8px 0 0}
+.xrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0}
+.xrow:last-child{border-bottom:0}
+.xrow b{font-size:14px}
+.xrow .muted{font-size:12px}
+.xrow button{font-size:12px;padding:7px 12px}
 </style>
 </head>
 <body>
@@ -38,7 +43,7 @@ soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.hre
 const nice = s => (s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const eur = c => (c/100).toFixed(2);
 const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; window.scrollTo({top:0,behavior:'smooth'}); };
-let C = null;
+let C = null, X = {expenses:[],total:0};
 function draw(){
   const feats = p => C.features.filter(f=>f.plan===p).map(f=>`<span>${esc(nice(f.feature))}</span>`).join('') || `<span>None</span>`;
   const d = C.defaults || {};
@@ -48,6 +53,16 @@ function draw(){
     <div class='glass'><div class='muted'>Members</div><div class='big'>${C.totals.members}</div></div>
     <div class='glass'><div class='muted'>Visits, all time</div><div class='big'>${C.totals.visits}</div></div>
     <div class='glass'><div class='muted'>Rewards redeemed</div><div class='big'>${C.totals.rewards}</div></div>
+  </div>
+  <h2>Accountability</h2>
+  <div class='grid2'>
+  <div class='glass'><h3>Add expense</h3>
+    <label>Amount (EUR)</label><input id='xAmount' inputmode='decimal' placeholder='0.00'>
+    <label>Description</label><input id='xDesc' maxlength='120' placeholder='What was it for?'>
+    <label>Date</label><input id='xDate' type='date'>
+    <button class='btn' id='xAdd'>Add expense</button>
+    <p class='hint2'>Expenses appear in the Expenses figure on the Owner overview.</p></div>
+  <div class='glass'><h3>Expenses</h3><div id='xList'></div></div>
   </div>
   <h2>Plans and pricing</h2>
   <div class='grid2'>${C.plans.map(p=>`<div class='glass'><h3>${esc(p.name)}</h3>
@@ -73,15 +88,34 @@ function draw(){
   <h2>Data and system</h2>
   <div class='grid2'><div class='glass'><h3>Export</h3><p class='muted'>Download all businesses with plan, status and key numbers as a spreadsheet file.</p><button class='btn ghost' id='exportCsv'>Download CSV</button></div>
   <div class='glass'><h3>System</h3><p class='muted' style='margin:0'>Join link domain</p><p style='margin:4px 0 12px;font-weight:700;overflow-wrap:anywhere'>stay-here.saveaseat.workers.dev</p><p class='muted' style='margin:0'>Database</p><p style='margin:4px 0 0;font-weight:700'>Supabase, eu-west-1</p></div></div>`;
+  document.getElementById('xDate').value=new Date().toISOString().slice(0,10);
+  renderExpenses();
 }
+function renderExpenses(){
+  document.getElementById('xList').innerHTML=(X.expenses||[]).map(x=>`<div class='xrow'><div><b>€${eur(x.amount)}</b><div class='muted'>${esc(x.description||'-')} • ${esc(x.spent_at)}</div></div><button class='btn ghost' data-x-del='${esc(x.id)}'>Delete</button></div>`).join('')||`<div class='muted'>No expenses yet</div>`;
+}
+async function loadExpenses(){const r=await sb.rpc('owner_expenses_list',{p_code:code});if(!r.error){X=r.data;const el=document.getElementById('xList');if(el)renderExpenses()}}
 async function load(){
   const {data,error} = await sb.rpc('owner_control_get',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  C = data; draw();
+  C = data; await loadExpenses(); draw();
 }
 const cents = v => Math.round(parseFloat(String(v).replace(',','.'))*100);
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
+  if(t.id==='xAdd'){
+    const a=cents(xAmount.value);
+    if(isNaN(a)||a<0)return say(false,'Enter a valid expense amount.');
+    const r=await sb.rpc('owner_expense_add',{p_code:code,p_amount_cents:a,p_description:xDesc.value.trim(),p_spent_at:xDate.value||null});
+    if(r.error)return say(false,r.error.message);
+    xAmount.value='';xDesc.value='';await loadExpenses();say(true,'Expense added.');return;
+  }
+  if(t.dataset.xDel){
+    if(!confirm('Delete this expense?'))return;
+    const r=await sb.rpc('owner_expense_delete',{p_code:code,p_expense_id:t.dataset.xDel});
+    if(r.error)return say(false,r.error.message);
+    await loadExpenses();say(true,'Expense deleted.');return;
+  }
   if(t.dataset.savePlan){
     const p = t.dataset.savePlan, g = f => document.querySelector(`input[data-p='${p}'][data-f='${f}']`).value;
     const m = cents(g('monthly')), a = cents(g('annual'));

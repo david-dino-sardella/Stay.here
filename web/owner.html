@@ -36,6 +36,14 @@
 .arow b{font-size:14px}
 .arow .muted{font-size:12px}
 .arow button{font-size:12px;padding:7px 12px}
+.statWrap{position:relative}
+.statMenu{position:absolute;right:0;top:38px;background:#14102e;border:1px solid var(--glass-b);border-radius:14px;padding:6px;display:none;z-index:40;min-width:150px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.statMenu.open{display:block}
+.statMenu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer}
+.statMenu button:hover{background:rgba(255,255,255,.1)}
+.statMenu button.on{color:var(--lime)}
+.tri{width:28px;height:28px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);color:var(--lime);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+.tri svg{width:12px;height:12px;fill:currentColor}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 </style>
 </head>
@@ -49,9 +57,9 @@
 <div id='err'></div>
 <div class='grid4'>
 <div class='glass'><div class='muted'>Businesses</div><div class='stat' id='tBiz'>0</div></div>
-<div class='glass'><div class='muted'>Visits today</div><div class='stat' id='tToday'>0</div></div>
-<div class='glass'><div class='muted'>Visits, 30 days</div><div class='stat' id='t30'>0</div></div>
-<div class='glass'><div class='muted'>Monthly plan revenue</div><div class='stat' id='tRev'>€0</div></div>
+<div class='glass statWrap'><div style='display:flex;justify-content:space-between;align-items:center;gap:8px'><div class='muted' id='visitLabel'>Visits today</div><button class='tri' id='visitMenuBtn' type='button' aria-label='Choose period'><svg viewBox='0 0 24 24'><circle cx='12' cy='5' r='2'/><circle cx='12' cy='12' r='2'/><circle cx='12' cy='19' r='2'/></svg></button></div><div class='stat' id='tToday'>0</div><div class='statMenu' id='visitMenu'><button data-vp='today' class='on'>Today</button><button data-vp='7'>Last 7 days</button><button data-vp='30'>Last 30 days</button><button data-vp='month'>This month</button><button data-vp='180'>Last 6 months</button><button data-vp='365'>Last year</button><button data-vp='all'>All time</button></div></div>
+<div class='glass'><div class='muted'>Revenue</div><div class='stat' id='t30'>€0</div></div>
+<div class='glass'><div class='muted'>Expenses</div><div class='stat' id='tExp'>€0</div></div>
 </div>
 <div class='bgrid' id='bgrid'></div>
 <div class='glass' id='createBox' style='display:none'><h2>New business</h2>
@@ -78,6 +86,7 @@ const mrr = b => { const p = PRICE[b.plan]; return (p && b.status==='active') ? 
 const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
 const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
+let visitPeriod='today';
 function spark(m){
   const a = (m||[]).map(x=>x.v), mx = Math.max(1, ...a), w = 120, h = 34, bw = w/Math.max(1,a.length);
   return `<svg class='spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${a.map((v,i)=>{const bh=Math.max(2,v/mx*h);return `<rect x='${(i*bw+1).toFixed(1)}' y='${(h-bh).toFixed(1)}' width='${Math.max(1,bw-2).toFixed(1)}' height='${bh.toFixed(1)}' rx='2' fill='${i===a.length-1?'#D4FF00':'rgba(255,255,255,.35)'}'/>`}).join('')}</svg>`;
@@ -86,7 +95,9 @@ plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
 newLink.onclick = e => { e.preventDefault(); plusBtn.parentElement.classList.remove('open'); createBox.style.display='block'; createBox.scrollIntoView({behavior:'smooth'}); newName.focus(); };
 bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
-document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); });
+document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); if(!e.target.closest('.statWrap')) visitMenu.classList.remove('open'); });
+visitMenuBtn.onclick = e => { e.stopPropagation(); visitMenu.classList.toggle('open'); };
+visitMenu.onclick = async e => { const b=e.target.closest('button[data-vp]'); if(!b)return; visitPeriod=b.dataset.vp; visitMenu.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); visitLabel.textContent=visitPeriod==='today'?'Visits today':visitPeriod==='month'?'Visits, this month':visitPeriod==='7'?'Visits, 7 days':visitPeriod==='30'?'Visits, 30 days':visitPeriod==='180'?'Visits, 6 months':visitPeriod==='365'?'Visits, 1 year':'Visits, all time'; visitMenu.classList.remove('open'); const r=await sb.rpc('owner_visits_period',{p_code:code,p_period:visitPeriod}); if(!r.error)tToday.textContent=r.data.visits; };
 async function createBiz(){
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
   if(error) return cMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
@@ -104,6 +115,9 @@ async function load(){
   const who = {}; (ri.data||[]).forEach(x=>{ who[x.id] = x; });
   const arc = await sb.rpc('owner_archive_overview',{p_code:code});
   const archive = arc.data||{customers:[],notices:[]};
+  const ex = await sb.rpc('owner_expenses_list',{p_code:code});
+  const expenses = ex.data||{expenses:[],total:0};
+  const vp = await sb.rpc('owner_visits_period',{p_code:code,p_period:visitPeriod});
   const list = data.businesses||[], reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = data.resets||[], rp = resets.filter(r=>r.status==='pending');
   const n = pend.length + rp.length;
   badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
@@ -115,9 +129,9 @@ async function load(){
   bellPanel.innerHTML = items.join('') || `<div class='nt none'>No new notifications</div>`;
   const act = list.filter(b=>b.status==='active');
   tBiz.textContent = act.length;
-  tToday.textContent = list.reduce((s,b)=>s+b.visits_today,0);
-  t30.textContent = list.reduce((s,b)=>s+b.visits_30,0);
-  tRev.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
+  tToday.textContent = vp.data?vp.data.visits:list.reduce((s,b)=>s+b.visits_today,0);
+  t30.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
+  tExp.textContent = '\u20ac' + (expenses.total/100).toFixed(2);
   bgrid.innerHTML = list.map(b=>{ const y = years[b.id]; return `<a class='bcard ${b.status==='active'?'':'arch'}' href='business.html?id=${esc(b.id)}'><div class='bh'><div class='lg'>${okImg(b.logo)?`<img src='${b.logo}' alt=''>`:esc((b.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(b.name)}</b><span class='pill ${b.plan?'lime':''}'>${esc(cap(b.plan))}</span>${b.status!=='active'?` <span class='pill'>${esc(cap(b.status))}</span>`:''}</div></div><div class='bs'><div><b>${b.visits_today}</b><span>Today</span></div><div><b>${b.visits_30}</b><span>30 days</span></div><div><b>${b.cards}</b><span>Members</span></div></div>${spark(y?y.months:b.months)}<div class='hint2'>Visits per month${y?', since '+esc(y.from):', last 12 months'}</div></a>`; }).join('') || `<div class='glass muted'>No businesses yet. Use + to add one.</div>`;
   const rows = reqs.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:`Plan: ${cap(r.requested_plan)}`,s:r.status,t:r.decided_at}))
     .concat(resets.filter(r=>r.status!=='pending').map(r=>({b:r.business,w:'PIN reset'+(who[r.id]&&who[r.id].name?' ('+who[r.id].name+')':''),s:r.status,t:r.decided_at})))
