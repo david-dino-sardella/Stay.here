@@ -54,16 +54,6 @@ function draw(){
     <div class='glass'><div class='muted'>Visits, all time</div><div class='big'>${C.totals.visits}</div></div>
     <div class='glass'><div class='muted'>Rewards redeemed</div><div class='big'>${C.totals.rewards}</div></div>
   </div>
-  <h2>Accountability</h2>
-  <div class='grid2'>
-  <div class='glass'><h3>Add expense</h3>
-    <label>Amount (EUR)</label><input id='xAmount' inputmode='decimal' placeholder='0.00'>
-    <label>Description</label><input id='xDesc' maxlength='120' placeholder='What was it for?'>
-    <label>Date</label><input id='xDate' type='date'>
-    <button class='btn' id='xAdd'>Add expense</button>
-    <p class='hint2'>Expenses appear in the Expenses figure on the Owner overview.</p></div>
-  <div class='glass'><h3>Expenses</h3><div id='xList'></div></div>
-  </div>
   <h2>Plans and pricing</h2>
   <div class='grid2'>${C.plans.map(p=>`<div class='glass'><h3>${esc(p.name)}</h3>
     <label>Plan name</label><input data-f='name' data-p='${esc(p.code)}' value='${esc(p.name)}' maxlength='30'>
@@ -71,6 +61,18 @@ function draw(){
     <button class='btn' data-save-plan='${esc(p.code)}'>Save ${esc(p.name)}</button>
     <label>Included features</label><div class='feat'>${feats(p.code)}</div>
     <p class='hint2'>Features are shown here for reference. Switching them on or off is not built yet.</p></div>`).join('')}</div>
+  <h2>Expenses</h2>
+  <div class='grid2'>
+  <div class='glass'><h3>Add expense</h3>
+    <label>Expense name</label><input id='xName' placeholder='e.g. Software subscription'>
+    <label>Amount (EUR)</label><input id='xAmount' inputmode='decimal' placeholder='0.00'>
+    <label>Description</label><textarea id='xDesc' placeholder='Add any details'></textarea>
+    <label>Date</label><input id='xDate' type='date'>
+    <label class='tgl'><input type='checkbox' id='xRecurring'> Recurring expense</label>
+    <button class='btn' id='xAdd'>Add expense</button>
+    <p class='hint2'>Expenses appear in the Expenses figure on the Owner overview.</p></div>
+  <div class='glass'><h3>Expenses</h3><div id='xList'></div></div>
+  </div>
   <h2>New business defaults</h2>
   <div class='grid2'><div class='glass'>
     <label>Stamps needed (leave empty to keep the system default)</label><input id='dVisits' inputmode='numeric' maxlength='2' value='${d.visits_required==null?'':esc(d.visits_required)}'>
@@ -92,7 +94,7 @@ function draw(){
   renderExpenses();
 }
 function renderExpenses(){
-  document.getElementById('xList').innerHTML=(X.expenses||[]).map(x=>`<div class='xrow'><div><b>€${eur(x.amount)}</b><div class='muted'>${esc(x.description||'-')} • ${esc(x.spent_at)}</div></div><button class='btn ghost' data-x-del='${esc(x.id)}'>Delete</button></div>`).join('')||`<div class='muted'>No expenses yet</div>`;
+  document.getElementById('xList').innerHTML=(X.expenses||[]).map(x=>`<div class='xrow'><div><b>€${eur(x.amount)}</b><div class='muted'>${esc(x.name||'-')}${x.recurring?' • Recurring':''} • ${esc(x.spent_at)}</div><div class='muted'>${esc(x.description||'')}</div></div><button class='btn ghost' data-x-del='${esc(x.id)}'>Delete</button></div>`).join('')||`<div class='muted'>No expenses yet</div>`;
 }
 async function loadExpenses(){const r=await sb.rpc('owner_expenses_list',{p_code:code});if(!r.error){X=r.data;const el=document.getElementById('xList');if(el)renderExpenses()}}
 async function load(){
@@ -106,9 +108,9 @@ document.addEventListener('click', async e => {
   if(t.id==='xAdd'){
     const a=cents(xAmount.value);
     if(isNaN(a)||a<0)return say(false,'Enter a valid expense amount.');
-    const r=await sb.rpc('owner_expense_add',{p_code:code,p_amount_cents:a,p_description:xDesc.value.trim(),p_spent_at:xDate.value||null});
+    const r=await sb.rpc('owner_expense_add',{p_code:code,p_amount_cents:a,p_name:xName.value.trim(),p_description:xDesc.value,p_spent_at:xDate.value||null,p_recurring:xRecurring.checked});
     if(r.error)return say(false,r.error.message);
-    xAmount.value='';xDesc.value='';await loadExpenses();say(true,'Expense added.');return;
+    xName.value='';xAmount.value='';xDesc.value='';xRecurring.checked=false;await loadExpenses();say(true,'Expense added.');return;
   }
   if(t.dataset.xDel){
     if(!confirm('Delete this expense?'))return;
