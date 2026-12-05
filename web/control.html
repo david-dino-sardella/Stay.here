@@ -17,11 +17,17 @@
 .tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
 textarea{min-height:90px;resize:vertical}
 .hint2{font-size:13px;color:var(--muted);margin:8px 0 0}
+.xhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.xhead h3{margin:0}
+.xtotal{font-size:13px;color:var(--muted);margin-bottom:6px}
 .xrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0}
 .xrow:last-child{border-bottom:0}
 .xrow b{font-size:14px}
-.xrow .muted{font-size:12px}
-.xrow button{font-size:12px;padding:7px 12px}
+.xrow .muted{font-size:12px;overflow-wrap:anywhere}
+.xmodal{position:fixed;inset:0;background:rgba(8,2,40,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.xmodal.open{display:flex}
+.xmodal .xcard{width:min(480px,100%);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);border-radius:20px;padding:20px}
+.xmodal .xbtns{display:flex;gap:10px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -33,6 +39,15 @@ textarea{min-height:90px;resize:vertical}
 <div id='msg'></div>
 <div id='main'></div>
 </div>
+<div class='xmodal' id='xModal'><div class='xcard'>
+<h2 style='margin-bottom:6px'>Add expense</h2>
+<label>Expense name</label><input id='xName' placeholder='e.g. Software subscription'>
+<label>Amount (EUR)</label><input id='xAmount' inputmode='decimal' placeholder='0.00'>
+<label>Description</label><textarea id='xDesc' placeholder='Add any details'></textarea>
+<label>Date</label><input id='xDate' type='date'>
+<label class='tgl'><input type='checkbox' id='xRecurring'> Recurring expense</label>
+<div class='xbtns'><button class='btn' id='xAdd' type='button'>Add expense</button><button class='btn ghost' id='xClose' type='button'>Close</button></div>
+</div></div>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let code = sessionStorage.getItem('ownerCode');
@@ -42,8 +57,10 @@ plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
 const nice = s => (s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const eur = c => (c/100).toFixed(2);
-const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; window.scrollTo({top:0,behavior:'smooth'}); };
+const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; if(ok) window.scrollTo({top:0,behavior:'smooth'}); };
 let C = null, X = {expenses:[],total:0};
+function openX(){ xDate.value = new Date().toISOString().slice(0,10); xModal.classList.add('open'); setTimeout(()=>xName.focus(),50); }
+function closeX(){ xModal.classList.remove('open'); }
 function draw(){
   const feats = p => C.features.filter(f=>f.plan===p).map(f=>`<span>${esc(nice(f.feature))}</span>`).join('') || `<span>None</span>`;
   const d = C.defaults || {};
@@ -61,17 +78,10 @@ function draw(){
     <button class='btn' data-save-plan='${esc(p.code)}'>Save ${esc(p.name)}</button>
     <label>Included features</label><div class='feat'>${feats(p.code)}</div>
     <p class='hint2'>Features are shown here for reference. Switching them on or off is not built yet.</p></div>`).join('')}</div>
-  <h2>Expenses</h2>
-  <div class='grid2'>
-  <div class='glass'><h3>Add expense</h3>
-    <label>Expense name</label><input id='xName' placeholder='e.g. Software subscription'>
-    <label>Amount (EUR)</label><input id='xAmount' inputmode='decimal' placeholder='0.00'>
-    <label>Description</label><textarea id='xDesc' placeholder='Add any details'></textarea>
-    <label>Date</label><input id='xDate' type='date'>
-    <label class='tgl'><input type='checkbox' id='xRecurring'> Recurring expense</label>
-    <button class='btn' id='xAdd'>Add expense</button>
-    <p class='hint2'>Expenses appear in the Expenses figure on the Owner overview.</p></div>
-  <div class='glass'><h3>Expenses</h3><div id='xList'></div></div>
+  <div class='glass' style='margin-bottom:16px'>
+    <div class='xhead'><h2 style='margin:0'>Expenses</h2><button class='limeBtn' id='xOpen' type='button' aria-label='Add expense' title='Add expense'>+</button></div>
+    <div class='xtotal' id='xTotal'></div>
+    <div id='xList'></div>
   </div>
   <h2>New business defaults</h2>
   <div class='grid2'><div class='glass'>
@@ -90,27 +100,32 @@ function draw(){
   <h2>Data and system</h2>
   <div class='grid2'><div class='glass'><h3>Export</h3><p class='muted'>Download all businesses with plan, status and key numbers as a spreadsheet file.</p><button class='btn ghost' id='exportCsv'>Download CSV</button></div>
   <div class='glass'><h3>System</h3><p class='muted' style='margin:0'>Join link domain</p><p style='margin:4px 0 12px;font-weight:700;overflow-wrap:anywhere'>stay-here.saveaseat.workers.dev</p><p class='muted' style='margin:0'>Database</p><p style='margin:4px 0 0;font-weight:700'>Supabase, eu-west-1</p></div></div>`;
-  document.getElementById('xDate').value=new Date().toISOString().slice(0,10);
   renderExpenses();
 }
 function renderExpenses(){
-  document.getElementById('xList').innerHTML=(X.expenses||[]).map(x=>`<div class='xrow'><div><b>€${eur(x.amount)}</b><div class='muted'>${esc(x.name||'-')}${x.recurring?' • Recurring':''} • ${esc(x.spent_at)}</div><div class='muted'>${esc(x.description||'')}</div></div><button class='btn ghost' data-x-del='${esc(x.id)}'>Delete</button></div>`).join('')||`<div class='muted'>No expenses yet</div>`;
+  const l = document.getElementById('xList'), t = document.getElementById('xTotal');
+  if(!l) return;
+  t.textContent = 'Total: \u20ac' + eur(X.total||0);
+  l.innerHTML=(X.expenses||[]).map(x=>`<div class='xrow'><div><b>\u20ac${eur(x.amount)}</b><div class='muted'>${esc(x.name||'-')}${x.recurring?' \u2022 Recurring':''} \u2022 ${esc(x.spent_at)}</div><div class='muted'>${esc(x.description||'')}</div></div><button class='btn ghost' data-x-del='${esc(x.id)}'>Delete</button></div>`).join('')||`<div class='muted'>No expenses yet</div>`;
 }
-async function loadExpenses(){const r=await sb.rpc('owner_expenses_list',{p_code:code});if(!r.error){X=r.data;const el=document.getElementById('xList');if(el)renderExpenses()}}
+async function loadExpenses(){const r=await sb.rpc('owner_expenses_list',{p_code:code});if(!r.error){X=r.data;renderExpenses()}}
 async function load(){
   const {data,error} = await sb.rpc('owner_control_get',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  C = data; await loadExpenses(); draw();
+  C = data; draw(); await loadExpenses();
 }
 const cents = v => Math.round(parseFloat(String(v).replace(',','.'))*100);
+xModal.onclick = e => { if(e.target===xModal) closeX(); };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
+  if(t.id==='xOpen'){ openX(); return; }
+  if(t.id==='xClose'){ closeX(); return; }
   if(t.id==='xAdd'){
     const a=cents(xAmount.value);
     if(isNaN(a)||a<0)return say(false,'Enter a valid expense amount.');
     const r=await sb.rpc('owner_expense_add',{p_code:code,p_amount_cents:a,p_name:xName.value.trim(),p_description:xDesc.value,p_spent_at:xDate.value||null,p_recurring:xRecurring.checked});
     if(r.error)return say(false,r.error.message);
-    xName.value='';xAmount.value='';xDesc.value='';xRecurring.checked=false;await loadExpenses();say(true,'Expense added.');return;
+    xName.value='';xAmount.value='';xDesc.value='';xRecurring.checked=false;closeX();await loadExpenses();say(true,'Expense added.');return;
   }
   if(t.dataset.xDel){
     if(!confirm('Delete this expense?'))return;
