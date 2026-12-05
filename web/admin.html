@@ -16,8 +16,9 @@
 #tip{position:fixed;z-index:300;pointer-events:none;background:#14102e;border:1px solid var(--glass-b);color:#fff;padding:8px 12px;border-radius:12px;font-size:12px;line-height:1.4;opacity:0;transform:translate(-50%,-90%) scale(.85);transition:opacity .18s ease,transform .25s cubic-bezier(.34,1.45,.5,1),left .08s linear,top .08s linear;white-space:nowrap}
 #tip.show{opacity:1;transform:translate(-50%,-125%) scale(1)}
 .ranges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-.ranges button{border:1px solid var(--glass-b);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
-.ranges button.on{background:var(--lime);color:#0E0725;border-color:var(--lime)}
+.ranges button{border:1px solid var(--glass-b);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:12px;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.ranges button.on{background:#2f6bff;border-color:#2f6bff;color:#fff}
+.unit{font-size:12px;color:var(--muted);margin:-6px 0 8px}
 .mtools{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
 .mrow:last-child{border-bottom:0}.mrow:hover{background:rgba(255,255,255,.06)}
@@ -26,12 +27,17 @@
 .mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .mini .box{border:1px solid var(--glass-b);border-radius:14px;padding:10px;background:rgba(255,255,255,.04)}
 .mini .box b{display:block;font-size:18px}
-.staff{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0;flex-wrap:wrap}
-.sbtn{display:flex;gap:6px;flex-wrap:wrap}
+.staff{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0;flex-wrap:wrap;position:relative}
+.sbtn{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sbtn button{font-size:12px;padding:7px 12px}
+.eye{width:34px;height:34px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.eye:hover{background:rgba(255,255,255,.16)}
+.pinval{font-weight:800;letter-spacing:.16em}
 .addstaff{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;margin-bottom:10px}
 .notice{border:1px solid var(--glass-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.05)}
 .notice.unread{border-color:var(--lime);background:rgba(212,255,0,.08)}
+.notice .body{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:rgba(255,255,255,.78);transition:all .2s ease}
+.notice:hover .body{-webkit-line-clamp:unset;overflow:visible}
 .notice .when{font-size:12px;color:var(--muted);margin-top:4px}
 .notice .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .num{display:flex;align-items:center;gap:8px}
@@ -40,6 +46,10 @@
 .tri{width:34px;height:34px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);color:var(--lime);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none;transition:transform .15s ease,background .2s ease}
 .tri:hover{background:rgba(212,255,0,.18);transform:scale(1.1)}.tri:active{transform:scale(.9)}
 .tri svg{width:14px;height:14px;fill:currentColor}
+.smenu{position:absolute;right:0;top:44px;background:#14102e;border:1px solid var(--glass-b);border-radius:14px;padding:6px;display:none;z-index:40;min-width:170px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.smenu.open{display:block}
+.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:13px;font-weight:600;padding:9px 10px;border-radius:10px;cursor:pointer}
+.smenu button:hover{background:rgba(255,255,255,.1)}
 .phone{display:flex;align-items:center;gap:8px}.phone input{flex:1}.phone .flag{min-width:30px;text-align:center;font-size:18px}
 .modal{position:fixed;inset:0;background:rgba(8,2,40,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal.open{display:flex}
@@ -64,7 +74,7 @@
 <div class='topbar'>
 <div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' onclick="location.href='plans.html'"></span></div>
 <div class='tbR'>
-<div class='plusWrap' id='rangeWrap'><button class='rangeBtn' id='rangeBtn' type='button' aria-label='Time span'>30</button><div class='plusMenu' id='rangeMenu'><a href='#' data-days='7'>Last 7 days</a><a href='#' data-days='30' class='on'>Last 30 days</a><a href='#' data-days='180'>Last 6 months</a><a href='#' data-days='365'>Last year</a><a href='#' data-days=''>All time</a></div></div>
+<div class='plusWrap' id='rangeWrap'><button class='rangeBtn' id='rangeBtn' type='button' aria-label='Time span'>Last 30 days</button><div class='plusMenu' id='rangeMenu'><a href='#' data-period='today'>Today</a><a href='#' data-period='month'>This month</a><a href='#' data-period='7'>Last 7 days</a><a href='#' data-period='30' class='on'>Last 30 days</a><a href='#' data-period='180'>Last 6 months</a><a href='#' data-period='365'>Last year</a><a href='#' data-period='all'>All time</a></div></div>
 <button class='limeBtn' id='pdfBtn' type='button' aria-label='Download PDF' title='Download PDF'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4v11'/><path d='M7 11l5 5 5-5'/><path d='M5 20h14'/></svg></button>
 <div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div>
 </div>
@@ -76,10 +86,9 @@
 <div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRewards'>0</div></div>
 </div>
 <div class='glass' style='margin-bottom:16px'><h2>Customer growth</h2><div id='growthChart'></div></div>
-<div class='ranges' id='chartMode'><span class='muted'>Visits and rewards charts</span><button data-m='30' class='on'>Latest 30 days</button><button data-m='month'>This month</button></div>
 <div class='two'>
-<div class='glass'><h2>Visits</h2><div id='visitChart'></div></div>
-<div class='glass'><h2>Rewards redeemed</h2><div id='rewardChart'></div></div>
+<div class='glass'><h2>Visits</h2><p class='unit' id='visitUnit'></p><div id='visitChart'></div></div>
+<div class='glass'><h2>Rewards redeemed</h2><p class='unit' id='rewardUnit'></p><div id='rewardChart'></div></div>
 </div>
 <div class='glass' style='margin-bottom:16px'>
 <h2>Business at a glance</h2>
@@ -126,16 +135,16 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const pin=sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoL.innerHTML=logo('Admin');logoA.innerHTML=logo('Admin');
-let data=null,buf='',range=30,extra=null,staffRows=[],shown={},c30={visits:[],rewards:[]},cmode='30';
+let data=null,buf='',period='30',extra=null,staffRows=[],shown={};
 const when=t=>t?new Date(t).toLocaleString():'';
 const isM=()=>window.innerWidth<700;
 function fdate(i,n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(n-1-i));return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 function toast(t,ok){const el=document.getElementById('toast');el.textContent=t;el.style.background=ok===false?'#FF4D6D':'#14102e';el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
-function line(rows,key,color){const W=320,H=150,pl=26,pb=20,pt=12,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r[key])),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?5:10)),showV=n<=8;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const xy=(r,i)=>({x:pl+i*bw+bw*.5,y:H-pb-(r[key]/mx)*(H-pt-pb)});const pts=rows.map((r,i)=>{const {x,y}=xy(r,i);return `<circle class='pt' data-i='${i}' cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='${n>20?2:3}' fill='${color}'/>${showV?`<text x='${x.toFixed(1)}' y='${(y-7).toFixed(1)}' text-anchor='middle' font-size='9'>${r[key]}</text>`:''}`}).join('');const path=rows.map((r,i)=>{const {x,y}=xy(r,i);return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`}).join(' ');const labels=rows.map((r,i)=>i%step===0?`<text x='${(pl+i*bw+bw*.5).toFixed(1)}' y='${H-5}' text-anchor='middle'>${esc(r.m)}</text>`:'').join('');const hits=rows.map((r,i)=>`<rect class='hit' x='${(pl+i*bw).toFixed(1)}' y='0' width='${bw.toFixed(1)}' height='${H-pb}' fill='transparent' data-i='${i}' data-v='${r[key]}' data-d='${fdate(i,n)}'/>`).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}<path d='${path}' fill='none' stroke='${color}' stroke-width='2.5'/>${pts}${labels}${hits}</svg>`}
+function line(rows,key,color){const W=320,H=150,pl=26,pb=20,pt=12,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r[key])),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?5:10)),showV=n<=8;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const xy=(r,i)=>({x:pl+i*bw+bw*.5,y:H-pb-(r[key]/mx)*(H-pt-pb)});const pts=rows.map((r,i)=>{const {x,y}=xy(r,i);return `<circle class='pt' data-i='${i}' cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='${n>20?2:3}' fill='${color}'/>${showV?`<text x='${x.toFixed(1)}' y='${(y-7).toFixed(1)}' text-anchor='middle' font-size='9'>${r[key]}</text>`:''}`}).join('');const path=rows.map((r,i)=>{const {x,y}=xy(r,i);return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`}).join(' ');const labels=rows.map((r,i)=>i%step===0?`<text x='${(pl+i*bw+bw*.5).toFixed(1)}' y='${H-5}' text-anchor='middle'>${esc(r.m)}</text>`:'').join('');const hits=rows.map((r,i)=>`<rect class='hit' x='${(pl+i*bw).toFixed(1)}' y='0' width='${bw.toFixed(1)}' height='${H-pb}' fill='transparent' data-i='${i}' data-v='${r[key]}' data-d='${esc(r.m)}'/>`).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}<path d='${path}' fill='none' stroke='${color}' stroke-width='2.5'/>${pts}${labels}${hits}</svg>`}
 function growth(rows){const W=420,H=170,pl=26,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.new)),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?6:12));let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const bars=rows.map((r,i)=>{const h=(r.new/mx)*(H-pt-pb),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='3' fill='#c9f31d'><title>${esc(r.m)}: ${r.new}</title></rect>${i%step===0?`<text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.m)}</text>`:''}`}).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}${bars}</svg>`}
 function hot(el,i){el.querySelectorAll('.pt').forEach(c=>c.classList.toggle('hot',c.dataset.i===String(i)))}
 function bindTip(el,label){const show=e=>{const h=e.target.closest('.hit');if(!h)return;hot(el,h.dataset.i);tip.innerHTML=`<b>${h.dataset.d}</b><br>${h.dataset.v} ${label}`;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.classList.add('show')};el.onmousemove=show;el.onclick=show;el.onmouseleave=()=>{tip.classList.remove('show');hot(el,-1)}}
-document.addEventListener('click',e=>{if(!e.target.closest('.chart'))tip.classList.remove('show')});
+document.addEventListener('click',e=>{if(!e.target.closest('.chart'))tip.classList.remove('show');if(!e.target.closest('.smenu')&&!e.target.closest('[data-menu]'))document.querySelectorAll('.smenu.open').forEach(m=>m.classList.remove('open'))});
 window.addEventListener('resize',()=>{if(data){growthChart.innerHTML=growth(data.growth||[]);renderCharts()}});
 function need(){return (data&&data.program&&data.program.visits_required)||0}
 function closeIds(){return new Set((data?.close||[]).map(x=>x.id))}
@@ -174,29 +183,29 @@ function renderMembers(){
 }
 function renderCharts(){
  if(!data)return;
- const v=cmode==='month'?data.visits_month:c30.visits, r=cmode==='month'?data.rewards_month:c30.rewards;
- visitChart.innerHTML=line(v||[],'v','#c9f31d');rewardChart.innerHTML=line(r||[],'v','#7b4dff');
+ const daily=period==='today'||period==='month'||period==='7'||period==='30';
+ visitUnit.textContent=daily?'Visits per day':'Visits per month';
+ rewardUnit.textContent=daily?'Rewards redeemed per day':'Rewards redeemed per month';
+ visitChart.innerHTML=line(data.visits||[],'v','#c9f31d');rewardChart.innerHTML=line(data.rewards||[],'v','#7b4dff');
  bindTip(visitChart,'visits');bindTip(rewardChart,'rewards redeemed');
 }
-function renderStaff(){staffList.innerHTML=staffRows.map(s=>`<div class='staff'><div style='flex:1;min-width:140px'><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'} • ${shown[s.id]?'PIN '+esc(shown[s.id]):'PIN set earlier (reset it to see a new one)'}</div></div><div class='sbtn'><button class='btn ghost' data-ren='${esc(s.id)}'>Rename</button><button class='btn ghost' data-staff='${esc(s.id)}'>Reset PIN</button><button class='btn ghost' data-tog='${esc(s.id)}'>${s.active?'Deactivate':'Activate'}</button></div></div>`).join('')||`<div class='muted'>No staff yet</div>`}
-function renderNotices(){const n=extra?.notices||[],a=extra?.archived||[];noticeList.innerHTML=n.map(x=>`<div class='notice ${x.read?'':'unread'}'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'>${x.read?'':`<button class='btn ghost' data-read='${esc(x.id)}'>Mark as read</button>`}<button class='btn ghost' data-arch='${esc(x.id)}'>Archive</button></div></div>`).join('')||`<div class='muted'>No notifications</div>`;archiveList.innerHTML=a.map(x=>`<div class='notice'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'><button class='btn ghost' data-restore='${esc(x.id)}'>Restore</button></div></div>`).join('')||`<div class='muted'>Nothing archived</div>`}
+function renderStaff(){staffList.innerHTML=staffRows.map(s=>{const revealed=shown[s.id];return `<div class='staff'><div style='flex:1;min-width:150px'><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'} • <span class='pinval'>${revealed?esc(revealed):'••••'}</span></div></div><div class='sbtn'><button class='eye' data-eye='${esc(s.id)}' aria-label='Show PIN' title='${revealed?'Hide PIN':'PIN cannot be shown. Reset it to create a new one'}'>👁</button><button class='tri' data-menu='${esc(s.id)}' aria-label='Staff options'><svg viewBox='0 0 24 24'><circle cx='12' cy='5' r='2'/><circle cx='12' cy='12' r='2'/><circle cx='12' cy='19' r='2'/></svg></button><div class='smenu' id='menu-${esc(s.id)}'><button data-act='rename' data-id='${esc(s.id)}'>Rename</button><button data-act='reset' data-id='${esc(s.id)}'>Reset PIN</button><button data-act='toggle' data-id='${esc(s.id)}'>${s.active?'Deactivate':'Activate'}</button></div></div></div>`}).join('')||`<div class='muted'>No staff yet</div>`}
+function renderNotices(){const n=extra?.notices||[],a=extra?.archived||[];noticeList.innerHTML=n.map(x=>`<div class='notice ${x.read?'':'unread'}'><b>${esc(x.title)}</b><div class='body'>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'>${x.read?'':`<button class='btn ghost' data-read='${esc(x.id)}'>Mark as read</button>`}<button class='btn ghost' data-arch='${esc(x.id)}'>Archive</button></div></div>`).join('')||`<div class='muted'>No notifications</div>`;archiveList.innerHTML=a.map(x=>`<div class='notice'><b>${esc(x.title)}</b><div class='body'>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'><button class='btn ghost' data-restore='${esc(x.id)}'>Restore</button></div></div>`).join('')||`<div class='muted'>Nothing archived</div>`}
 function openMember(id){const m=(data?.members||[]).find(x=>x.id===id);if(!m)return;memberCard.innerHTML=`<h2 style='margin:0'>${esc(m.child_name)}</h2><div class='muted' style='margin:4px 0 14px'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div><div class='row'><div><label>Child name</label><input id='fChild' value="${esc(m.child_name||'')}"></div><div><label>Parent name</label><input id='fParent' value="${esc(m.parent_name||'')}"></div></div><div class='row'><div><label>Email</label><input id='fEmail' value="${esc(m.email||'')}"></div><div><label>Phone</label><div class='phone'><span class='flag' id='fFlag'></span><input id='fPhone' value="${esc(m.phone||'')}"></div></div></div><div class='row'><div><label>Visits</label><div class='num'><input id='fVisits' type='number' min='0' max='500' value='${m.visits}'><button type='button' class='tri' id='vUp' aria-label='More visits'><svg viewBox='0 0 24 24'><path d='M12 5l9 14H3z'/></svg></button><button type='button' class='tri' id='vDn' aria-label='Fewer visits'><svg viewBox='0 0 24 24'><path d='M12 19L3 5h18z'/></svg></button></div></div><div style='align-self:end'><label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='fMarketing' ${m.marketing?'checked':''}> Marketing consent</label></div></div><div style='display:flex;gap:10px;margin-top:16px'><button class='btn' type='button' id='saveM'>Save changes</button><button class='btn ghost' type='button' id='closeM'>Close</button></div>`;document.getElementById('vUp').onclick=()=>{fVisits.value=Math.min(500,(Number(fVisits.value)||0)+1)};document.getElementById('vDn').onclick=()=>{fVisits.value=Math.max(0,(Number(fVisits.value)||0)-1)};STAY.bind(document.getElementById('fPhone'),document.getElementById('fFlag'));document.getElementById('saveM').onclick=()=>saveMember(m.id);document.getElementById('closeM').onclick=closeMember;memberModal.classList.add('open')}
 function closeMember(){memberModal.classList.remove('open')}
 async function saveMember(id){const btn=document.getElementById('saveM');const em=document.getElementById('fEmail'),ph=document.getElementById('fPhone');if(em.value.trim()&&!STAY.emailOk(em.value))return toast('Enter a valid email address',false);if(ph.value.trim()&&!STAY.valid(ph))return toast('Enter a valid phone number',false);btn.disabled=true;const {error}=await sb.rpc('company_admin_edit_member',{p_pin:pin,p_card_id:id,p_child_name:document.getElementById('fChild').value,p_parent_name:document.getElementById('fParent').value,p_email:em.value.trim(),p_phone:ph.dataset.full||ph.value.trim(),p_marketing:document.getElementById('fMarketing').checked,p_visits:Number(document.getElementById('fVisits').value)});btn.disabled=false;if(error)return toast(error.message,false);toast('Member saved',true);closeMember();load(true)}
 async function loadPlan(){const {data:o}=await sb.rpc('company_overview',{p_pin:pin});const pl=o&&o.plan;planPill.textContent=pl?pl.charAt(0).toUpperCase()+pl.slice(1):'No plan';planPill.classList.toggle('lime',!!pl)}
 async function loadStaff(){const {data:d,error}=await sb.rpc('company_admin_staff_list',{p_pin:pin});if(error)return toast(error.message,false);staffRows=d||[];renderStaff()}
 async function loadExtra(){const {data:d,error}=await sb.rpc('company_admin_overview',{p_pin:pin});if(error)return toast(error.message,false);extra=d;renderNotices();loadStaff()}
-async function load30(){if(range===30&&data){c30={visits:data.visits||[],rewards:data.rewards||[]};return}const {data:d}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:30});c30={visits:d?.visits||[],rewards:d?.rewards||[]}}
-async function load(withExtra){const {data:d,error}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:range||null});if(error)return toast(error.message,false);data=d;sVisits.textContent=d.stats.visits;sNew.textContent=d.stats.new;sActive.textContent=d.stats.active;sRewards.textContent=d.stats.rewards;gBestDay.textContent=d.stats.bestday;gBestHour.textContent=d.stats.besthour>=0?d.stats.besthour+':00':'-';gAvg.textContent=d.stats.avg;gRepeat.textContent=d.stats.repeat;gLapsed30.textContent=d.stats.lapsed30;gLapsed60.textContent=d.stats.lapsed60;gAvail.textContent=d.stats.available;growthChart.innerHTML=growth(d.growth||[]);renderMembers();await load30();renderCharts();if(withExtra||!extra)loadExtra()}
-function rangeLabel(){return range===7?'Last 7 days':range===30?'Last 30 days':range===180?'Last 6 months':range===365?'Last year':'All time'}
+async function load(withExtra){const {data:d,error}=await sb.rpc('company_admin_overview_period',{p_pin:pin,p_period:period});if(error)return toast(error.message,false);data=d;sVisits.textContent=d.stats.visits;sNew.textContent=d.stats.new;sActive.textContent=d.stats.active;sRewards.textContent=d.stats.rewards;gBestDay.textContent=d.stats.bestday;gBestHour.textContent=d.stats.besthour>=0?d.stats.besthour+':00':'-';gAvg.textContent=d.stats.avg;gRepeat.textContent=d.stats.repeat;gLapsed30.textContent=d.stats.lapsed30;gLapsed60.textContent=d.stats.lapsed60;gAvail.textContent=d.stats.available;growthChart.innerHTML=growth(d.growth||[]);renderMembers();renderCharts();if(withExtra||!extra)loadExtra()}
+function periodLabel(){return period==='today'?'Today':period==='month'?'This month':period==='7'?'Last 7 days':period==='30'?'Last 30 days':period==='180'?'Last 6 months':period==='365'?'Last year':'All time'}
 function pdf(){
- const label=rangeLabel();
+ const label=periodLabel();
  const rows=ordered().map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.child_name)}</td><td>${esc(m.parent_name||'')}</td><td>${m.visits}</td></tr>`).join('');
  printArea.innerHTML=`<h1>Stay report — ${label}</h1><p>Visits: ${data.stats.visits} • New members: ${data.stats.new} • Active: ${data.stats.active} • Rewards redeemed: ${data.stats.rewards}</p><table border='1' cellspacing='0' cellpadding='6' style='width:100%;border-collapse:collapse'><thead><tr><th>#</th><th>Child</th><th>Parent</th><th>Visits</th></tr></thead><tbody>${rows}</tbody></table>`;
  window.print();
 }
-rangeMenu.onclick=e=>{const a=e.target.closest('a[data-days]');if(!a)return;e.preventDefault();rangeMenu.querySelectorAll('a').forEach(x=>x.classList.remove('on'));a.classList.add('on');range=a.dataset.days?+a.dataset.days:null;rangeBtn.textContent=range===null?'All':range===180?'6M':range===365?'1Y':String(range);load()};
-chartMode.onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;chartMode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cmode=b.dataset.m;renderCharts()};
+rangeMenu.onclick=e=>{const a=e.target.closest('a[data-period]');if(!a)return;e.preventDefault();rangeMenu.querySelectorAll('a').forEach(x=>x.classList.remove('on'));a.classList.add('on');period=a.dataset.period;rangeBtn.textContent=periodLabel();load()};
 pdfBtn.onclick=pdf;
 q.oninput=renderMembers;fFilter.onchange=renderMembers;fSort.onchange=renderMembers;
 clearFilters.onclick=()=>{q.value='';fFilter.value='all';fSort.value='smart';renderMembers()};
@@ -205,10 +214,14 @@ memberModal.onclick=e=>{if(e.target===memberModal)closeMember()};
 sPin.oninput=()=>{sPin.value=sPin.value.replace(/\D/g,'').slice(0,4)};
 sAdd.onclick=async()=>{const n=sName.value.trim(),p=sPin.value.trim();if(!n)return toast('Enter a staff name',false);if(!/^[0-9]{4}$/.test(p))return toast('Use a 4 digit PIN',false);const {data:r,error}=await sb.rpc('company_admin_add_staff',{p_pin:pin,p_name:n,p_staff_pin:p});if(error)return toast(error.message,false);shown[r.id]=r.pin;sName.value='';sPin.value='';toast('Staff added',true);loadStaff()};
 staffList.onclick=async e=>{
- const rn=e.target.closest('[data-ren]'),rs=e.target.closest('[data-staff]'),tg=e.target.closest('[data-tog]');
- if(rn){const s=staffRows.find(x=>x.id===rn.dataset.ren);const nm=prompt('Staff name',s?s.name:'');if(!nm)return;const {error}=await sb.rpc('company_admin_rename_staff',{p_pin:pin,p_staff_id:rn.dataset.ren,p_name:nm});if(error)return toast(error.message,false);toast('Name updated',true);loadStaff()}
- else if(rs){const p=prompt('Enter a new 4 digit staff PIN');if(!p)return;const {data:r,error}=await sb.rpc('company_admin_reset_staff_pin',{p_pin:pin,p_staff_id:rs.dataset.staff,p_new_pin:p});if(error)return toast(error.message,false);shown[rs.dataset.staff]=r.pin;toast('Staff PIN updated',true);renderStaff()}
- else if(tg){const s=staffRows.find(x=>x.id===tg.dataset.tog);const {error}=await sb.rpc('company_admin_set_staff_active',{p_pin:pin,p_staff_id:tg.dataset.tog,p_active:!(s&&s.active)});if(error)return toast(error.message,false);loadStaff()}
+ const menu=e.target.closest('[data-menu]'),eye=e.target.closest('[data-eye]'),act=e.target.closest('[data-act]');
+ if(menu){const m=document.getElementById('menu-'+menu.dataset.menu);const open=m.classList.contains('open');document.querySelectorAll('.smenu.open').forEach(x=>x.classList.remove('open'));if(!open)m.classList.add('open');return}
+ if(eye){const id=eye.dataset.eye;if(shown[id]){delete shown[id];renderStaff()}else toast('Existing PINs cannot be shown. Reset the PIN to create a new one.',false);return}
+ if(!act)return;
+ const id=act.dataset.id,s=staffRows.find(x=>x.id===id);
+ if(act.dataset.act==='rename'){const nm=prompt('Staff name',s?s.name:'');if(!nm)return;const {error}=await sb.rpc('company_admin_rename_staff',{p_pin:pin,p_staff_id:id,p_name:nm});if(error)return toast(error.message,false);toast('Name updated',true);loadStaff()}
+ else if(act.dataset.act==='reset'){const p=prompt('Enter a new 4 digit staff PIN');if(!p)return;const {data:r,error}=await sb.rpc('company_admin_reset_staff_pin',{p_pin:pin,p_staff_id:id,p_new_pin:p});if(error)return toast(error.message,false);shown[id]=r.pin;toast('Staff PIN updated',true);renderStaff()}
+ else if(act.dataset.act==='toggle'){const {error}=await sb.rpc('company_admin_set_staff_active',{p_pin:pin,p_staff_id:id,p_active:!(s&&s.active)});if(error)return toast(error.message,false);loadStaff()}
 };
 noticeList.onclick=async e=>{const r=e.target.closest('[data-read]'),a=e.target.closest('[data-arch]');if(r){await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:r.dataset.read});loadExtra()}else if(a){await sb.rpc('company_archive_notice',{p_pin:pin,p_id:a.dataset.arch,p_archived:true});loadExtra()}};
 archiveList.onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;await sb.rpc('company_archive_notice',{p_pin:pin,p_id:b.dataset.restore,p_archived:false});loadExtra()};
