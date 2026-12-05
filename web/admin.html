@@ -108,7 +108,7 @@
 <h2>Members</h2>
 <div class='mtools'>
 <input id='q' class='search' placeholder='Search parent or child name'>
-<select id='fFilter'><option value='all'>All members</option><option value='ready'>🎫 Reward ready</option><option value='close'>🎟️ Close to reward</option><option value='none'>No visits yet</option></select>
+<select id='fFilter'><option value='all'>All members</option><option value='ready'>🎫 Reward ready</option><option value='close'>🎟️ Close to reward</option><option value='none'>No visit back</option></select>
 <select id='fSort'><option value='smart'>Smart order</option><option value='desc'>Most visited</option><option value='asc'>Least visited</option><option value='az'>A–Z child</option><option value='azp'>A–Z parent</option><option value='new'>Newest</option></select>
 <button class='btn ghost' id='clearFilters'>Clear</button>
 </div>
@@ -156,7 +156,7 @@ function ordered(){
  const f=fFilter.value;
  if(f==='ready')list=list.filter(m=>state(m).ready);
  if(f==='close')list=list.filter(m=>state(m).close);
- if(f==='none')list=list.filter(m=>m.visits===0);
+ if(f==='none')list=list.filter(m=>m.visits===(data?.initial||0));
  const sort=fSort.value;
  if(sort==='desc')list.sort((a,b)=>b.visits-a.visits);
  if(sort==='asc')list.sort((a,b)=>a.visits-b.visits);
