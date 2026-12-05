@@ -15,13 +15,14 @@
 .tgl input{width:22px;height:22px;padding:0;accent-color:#d4ff00}
 textarea{min-height:90px;resize:vertical}
 .hint2{font-size:13px;color:var(--muted);margin:8px 0 0}
-.ftg{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
-.ftg:last-child{border-bottom:0}
-.ftg span:first-child{flex:1}
-.ftg .sw{flex:none;width:34px;height:20px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;transition:background .2s ease}
-.ftg .sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.34,1.45,.5,1)}
-.ftg.on .sw{background:var(--lime)}
-.ftg.on .sw::after{transform:translateX(14px)}
+.zone{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:10px;border:1.5px dashed var(--glass-b);border-radius:16px;background:rgba(255,255,255,.04);transition:background .2s ease,border-color .2s ease;align-content:flex-start}
+.zone.over{border-color:var(--lime);background:rgba(212,255,0,.1)}
+.zone:empty::before{content:'Drop features here';font-size:12px;color:var(--muted);align-self:center;margin:0 auto}
+.chip2{font-size:12px;font-weight:700;padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid var(--glass-b);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;transition:transform .15s ease,background .2s ease}
+.chip2:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+.chip2.lifted{opacity:.3}
+.ghost2{position:fixed;z-index:9000;pointer-events:none;font-size:12px;font-weight:800;padding:8px 15px;border-radius:99px;background:linear-gradient(160deg,#F3FF85,var(--lime) 50%,#B5E100);color:var(--night);box-shadow:0 12px 28px rgba(0,0,0,.4);transform:translate(-50%,-50%) rotate(-3deg) scale(1.08);white-space:nowrap}
+body.dragging,body.dragging *{cursor:grabbing!important}
 .xhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .xhead h3{margin:0}
 .xtotal{font-size:13px;color:var(--muted);margin-bottom:6px}
@@ -63,14 +64,19 @@ soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.hre
 const nice = s => (s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const eur = c => (c/100).toFixed(2);
 const say = (ok,t) => { msg.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; if(ok) window.scrollTo({top:0,behavior:'smooth'}); };
-let C = null, X = {expenses:[],total:0};
+let C = null, X = {expenses:[],total:0}, catalog = [];
 function openX(){ xDate.value = new Date().toISOString().slice(0,10); xModal.classList.add('open'); setTimeout(()=>xName.focus(),50); }
 function closeX(){ xModal.classList.remove('open'); }
-function featureToggles(planCode){
-  const all = [...new Set(C.features.map(f=>f.feature))].sort();
-  const on = new Set(C.features.filter(f=>f.plan===planCode).map(f=>f.feature));
-  return all.map(f=>`<div class='ftg ${on.has(f)?'on':''}' data-feat='${esc(f)}' data-plan='${esc(planCode)}'><span>${esc(nice(f))}</span><span class='sw'></span></div>`).join('') || `<div class='muted'>No features</div>`;
+const NONE = '__none';
+function allFeatures(){ return [...new Set([...catalog, ...C.features.map(f=>f.feature)])].sort(); }
+function chips(zone){
+  const all = allFeatures();
+  let list;
+  if(zone === NONE){ const used = new Set(C.features.map(f=>f.feature)); list = all.filter(f=>!used.has(f)); }
+  else { const on = new Set(C.features.filter(f=>f.plan===zone).map(f=>f.feature)); list = all.filter(f=>on.has(f)); }
+  return list.map(f=>`<span class='chip2' data-feat='${esc(f)}' data-zone='${esc(zone)}'>${esc(nice(f))}</span>`).join('');
 }
+function refreshZones(){ document.querySelectorAll('.zone').forEach(z=>{ z.innerHTML = chips(z.dataset.drop); }); }
 function draw(){
   const d = C.defaults || {};
   main.innerHTML = `
@@ -85,8 +91,9 @@ function draw(){
     <label>Plan name</label><input data-f='name' data-p='${esc(p.code)}' value='${esc(p.name)}' maxlength='30'>
     <div class='row'><div><label>Monthly price (EUR)</label><input data-f='monthly' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.monthly)}'></div><div><label>Yearly price (EUR)</label><input data-f='annual' data-p='${esc(p.code)}' inputmode='decimal' value='${eur(p.annual)}'></div></div>
     <button class='btn' data-save-plan='${esc(p.code)}'>Save ${esc(p.name)}</button>
-    <label>Included features</label><div>${featureToggles(p.code)}</div>
-    <p class='hint2'>Switch a feature on or off for this plan. Changes save instantly.</p></div>`).join('')}</div>
+    <label>Included features</label><div class='zone' data-drop='${esc(p.code)}'></div></div>`).join('')}
+    <div class='glass' style='grid-column:1/-1'><h3>Not included in any plan</h3><div class='zone' data-drop='${NONE}'></div>
+    <p class='hint2'>Drag a feature onto a plan to include it, or between plans to move it. Hold Alt (or Ctrl) while dropping to copy it so it stays in both. Drag it here to take it out of a plan. Changes save instantly.</p></div></div>
   <div class='glass' style='margin-bottom:16px'>
     <div class='xhead'><h2 style='margin:0'>Expenses</h2><button class='limeBtn' id='xOpen' type='button' aria-label='Add expense' title='Add expense'>+</button></div>
     <div class='xtotal' id='xTotal'></div>
@@ -111,6 +118,7 @@ function draw(){
   <h2>Data and system</h2>
   <div class='grid2'><div class='glass'><h3>Export</h3><p class='muted'>Download all businesses with plan, status and key numbers as a spreadsheet file.</p><button class='btn ghost' id='exportCsv'>Download CSV</button></div>
   <div class='glass'><h3>System</h3><p class='muted' style='margin:0'>Join link domain</p><p style='margin:4px 0 12px;font-weight:700;overflow-wrap:anywhere'>stay-here.saveaseat.workers.dev</p><p class='muted' style='margin:0'>Database</p><p style='margin:4px 0 0;font-weight:700'>Supabase, eu-west-1</p></div></div>`;
+  refreshZones();
   renderExpenses();
 }
 function renderExpenses(){
@@ -123,21 +131,58 @@ async function loadExpenses(){const r=await sb.rpc('owner_expenses_list',{p_code
 async function load(){
   const {data,error} = await sb.rpc('owner_control_get',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  C = data; draw(); await loadExpenses();
+  C = data;
+  const cat = await sb.rpc('owner_feature_catalog',{p_code:code});
+  catalog = cat.error ? [] : (cat.data||[]);
+  draw(); await loadExpenses();
 }
 const cents = v => Math.round(parseFloat(String(v).replace(',','.'))*100);
 xModal.onclick = e => { if(e.target===xModal) closeX(); };
-document.addEventListener('click', async e => {
-  const ft = e.target.closest('.ftg');
-  if(ft){
-    const plan = ft.dataset.plan, feat = ft.dataset.feat, enable = !ft.classList.contains('on');
-    ft.classList.toggle('on', enable);
-    const r = await sb.rpc('owner_feature_set',{p_code:code,p_plan:plan,p_feature:feat,p_enabled:enable});
-    if(r.error){ ft.classList.toggle('on', !enable); return say(false,r.error.message); }
-    if(enable){ if(!C.features.some(f=>f.plan===plan&&f.feature===feat)) C.features.push({plan,feature:feat}); }
-    else C.features = C.features.filter(f=>!(f.plan===plan&&f.feature===feat));
-    return;
+
+let drag = null;
+function zoneAt(x,y){ const el = document.elementFromPoint(x,y); return el ? el.closest('.zone') : null; }
+function clearOver(){ document.querySelectorAll('.zone.over').forEach(z=>z.classList.remove('over')); }
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.chip2'); if(!c || e.button > 0) return;
+  drag = {feat:c.dataset.feat, from:c.dataset.zone, el:c, sx:e.clientX, sy:e.clientY, started:false, ghost:null};
+});
+document.addEventListener('pointermove', e => {
+  if(!drag) return;
+  if(!drag.started){
+    if(Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy) < 6) return;
+    drag.started = true;
+    const g = document.createElement('div'); g.className = 'ghost2'; g.textContent = drag.el.textContent;
+    document.body.appendChild(g); drag.ghost = g; drag.el.classList.add('lifted'); document.body.classList.add('dragging');
   }
+  drag.ghost.style.left = e.clientX+'px'; drag.ghost.style.top = e.clientY+'px';
+  clearOver(); const z = zoneAt(e.clientX, e.clientY); if(z) z.classList.add('over');
+});
+async function dropFeature(feat, from, to, copy){
+  if(!to || to === from) return;
+  const calls = [];
+  const has = (plan) => C.features.some(f=>f.plan===plan && f.feature===feat);
+  if(to !== NONE && !has(to)){ C.features.push({plan:to, feature:feat}); calls.push([to,true]); }
+  if(from !== NONE && (to === NONE || !copy)){ C.features = C.features.filter(f=>!(f.plan===from && f.feature===feat)); calls.push([from,false]); }
+  if(!catalog.includes(feat)) catalog.push(feat);
+  refreshZones();
+  for(const [plan,en] of calls){
+    const r = await sb.rpc('owner_feature_set',{p_code:code,p_plan:plan,p_feature:feat,p_enabled:en});
+    if(r.error){ say(false, r.error.message); await load(); return; }
+  }
+}
+function endDrag(e, cancel){
+  if(!drag) return;
+  const d = drag; drag = null;
+  if(d.ghost) d.ghost.remove();
+  d.el.classList.remove('lifted'); document.body.classList.remove('dragging'); clearOver();
+  if(!d.started || cancel) return;
+  const z = zoneAt(e.clientX, e.clientY); if(!z) return;
+  dropFeature(d.feat, d.from, z.dataset.drop, e.altKey || e.ctrlKey || e.metaKey);
+}
+document.addEventListener('pointerup', e => endDrag(e,false));
+document.addEventListener('pointercancel', e => endDrag(e,true));
+
+document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
   if(t.id==='xOpen'){ openX(); return; }
   if(t.id==='xClose'){ closeX(); return; }
