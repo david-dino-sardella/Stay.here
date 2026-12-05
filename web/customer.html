@@ -4,7 +4,7 @@
 <title>Stay</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='validate.js'></script>
 <style>
 .hero{min-height:calc(100vh - 0px);display:grid;place-items:center;padding:24px}
 .card{width:min(420px,100%);background:linear-gradient(160deg,rgba(42,21,144,.85),rgba(26,11,102,.9));border:1px solid var(--glass-b);border-radius:24px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -17,6 +17,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--lime);outline-of
 .check input{width:18px;height:18px;flex:none;margin-top:1px}
 .check a{color:var(--lime);text-decoration:underline;white-space:nowrap}
 .err{color:#ff8fa3;font-size:12px;margin-top:8px;display:none}
+.phone{display:flex;align-items:center;gap:8px}
+.phone .flag{width:34px;text-align:center;font-size:18px;flex:none}
 .modal{position:fixed;inset:0;background:rgba(8,2,40,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal.open{display:flex}
 .modal .box{width:min(560px,100%);max-height:80vh;overflow:auto;background:#1a0b66;border:1px solid var(--glass-b);border-radius:18px;padding:18px}
@@ -56,17 +58,21 @@ privacyModal.onclick=e=>{if(e.target===privacyModal)closePrivacy()};
  consentText.textContent=d.consent_text||'I agree to the terms and privacy policy.';
  const f=d.join_fields||{};
  let h='';
- if(f.email)h+=`<label>Email</label><input id='em' type='email' placeholder='Email'>`;
- if(f.phone)h+=`<label>Phone</label><input id='ph' placeholder='Phone'>`;
+ if(f.email)h+=`<label>Email</label><input id='em' type='email' placeholder='you@email.com'>`;
+ if(f.phone)h+=`<label>Phone</label><div class='phone'><span class='flag' id='phFlag'></span><input id='ph' type='tel' placeholder='+44 7…'></div>`;
  if(f.birthday)h+=`<label>Birthday</label><input id='bd' type='date'>`;
  extra.innerHTML=h;
  if(f.child)childWrap.style.display='block';
+ if(f.phone)STAY.phone.bind(document.getElementById('ph'),document.getElementById('phFlag'));
+ if(f.email)document.getElementById('em').addEventListener('input',()=>{const v=em.value.trim();if(v&&!STAY.emailOk(v))em.style.borderColor='#FF4D6D';else em.style.borderColor=''});
 })();
 joinBtn.onclick=async()=>{
  err.style.display='none';
  if(!fn.value.trim()||!sn.value.trim())return err.textContent='Please enter your first name and surname.',err.style.display='block';
  if(childWrap.style.display==='block'&&!cn.value.trim())return err.textContent='Please enter the child name.',err.style.display='block';
- const {data:d,error}=await sb.rpc('customer_join_flexible',{p_slug:slug,p_first_name:fn.value.trim(),p_surname:sn.value.trim(),p_is_child:childWrap.style.display==='block',p_child_name:cn.value.trim(),p_email:em?em.value:'',p_phone:ph?ph.value:'',p_birthday:bd?bd.value:null,p_marketing:mk.checked,p_privacy:co.checked});
+ if(em&&em.value.trim()&&!STAY.emailOk(em.value))return err.textContent='Please enter a valid email address.',err.style.display='block';
+ if(ph&&ph.value.trim()&&!STAY.phone.valid(ph))return err.textContent='Please enter a valid phone number for the selected country.',err.style.display='block';
+ const {data:d,error}=await sb.rpc('customer_join_flexible',{p_slug:slug,p_first_name:fn.value.trim(),p_surname:sn.value.trim(),p_is_child:childWrap.style.display==='block',p_child_name:cn.value.trim(),p_email:em?em.value.trim():'',p_phone:ph?(ph.dataset.full||ph.value.trim()):'',p_birthday:bd?bd.value:null,p_marketing:mk.checked,p_privacy:co.checked});
  if(error)return err.textContent=error.message,err.style.display='block';
  if(!d||!d.ok)return err.textContent=d.error||'Could not join',err.style.display='block';
  location.href='card.html?c='+encodeURIComponent(d.card_code);
