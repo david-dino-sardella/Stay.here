@@ -1,128 +1,74 @@
 <!DOCTYPE html>
 <html lang='en'><head>
-<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='theme-color' content='#481DFF'>
-<title>Join</title>
-<link rel='preconnect' href='https://fonts.googleapis.com'><link href='https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;900&display=swap' rel='stylesheet'>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Stay</title>
+<link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='pass.js'></script>
+<script src='config.js'></script><script src='ui.js'></script>
 <style>
-:root{--p:#481DFF;--s:#ff8a1f;--a:#D4FF00;--on-a:#0E0725;--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
-*{box-sizing:border-box}
-html{background:var(--p)}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--p),#fff 24%),transparent 60%),linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(26px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
-main{width:100%;max-width:440px;display:flex;flex-direction:column}
-#view{flex:1}
-.head{text-align:center;padding:10px 0 22px;animation:rise .7s var(--ease) both}
-.mark{width:88px;height:88px;margin:0 auto 14px;border-radius:28px;background:rgba(255,255,255,.96);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.28);font-weight:900;font-size:36px;color:var(--p)}
-.mark img{width:100%;height:100%;object-fit:contain;padding:11px}
-h1{font-size:clamp(26px,8vw,34px);font-weight:900;letter-spacing:-.04em;line-height:1;margin:0 0 8px;text-transform:uppercase}
-.sub{opacity:.88;font-size:15px;line-height:1.4;margin:0}
-.panel{background:rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:22px;animation:rise .7s .1s var(--ease) both}
-label.l{display:block;font-weight:600;font-size:13px;margin:0 0 6px;opacity:.9}
-.field{margin-bottom:14px}
-input.t{width:100%;padding:15px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px;outline:none;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
-input.t::placeholder{color:rgba(255,255,255,.55)}
-input.t:focus{border-color:var(--a);background:rgba(255,255,255,.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--a),transparent 80%)}
-.check{display:flex;gap:12px;align-items:flex-start;font-size:13px;opacity:.92;margin:4px 0 18px;line-height:1.4}
-.check input{width:22px;height:22px;accent-color:var(--a);flex:none;margin:0}
-.btn{width:100%;border:0;border-radius:999px;padding:17px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--a);color:var(--on-a);transition:transform .25s var(--ease),box-shadow .25s ease,opacity .25s ease;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
-.btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.28)}
-.btn:not(:disabled):active{transform:scale(.97)}
-.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);margin-top:12px}
-.btn:disabled{opacity:.6;cursor:default}
-.spin{width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
-.msg{margin:18px 0 0;font-weight:600;font-size:16px;line-height:1.35;text-align:center}
-.tabs{display:flex;gap:6px;background:rgba(255,255,255,.14);border-radius:99px;padding:4px;margin:0 auto 16px;max-width:300px}.tabs button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:13px;padding:10px;cursor:pointer}.tabs button.on{background:var(--a);color:var(--on-a)}
-#passBox{animation:pop .7s var(--pop) both}
-.actions{margin-top:18px;animation:rise .7s .25s var(--ease) both}
-.info{margin-top:22px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:6px 18px}
-.info .r{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}.info .r:last-child{border:0}.info small{display:block;opacity:.7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-bottom:3px}.info a{color:var(--a)}
-details.tos{margin-top:14px;font-size:13px;opacity:.9}details.tos summary{cursor:pointer;text-align:center;text-decoration:underline}details.tos div{margin-top:10px;white-space:pre-wrap;line-height:1.5;background:rgba(0,0,0,.18);border-radius:14px;padding:14px}
-.link{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;display:block;margin:16px auto 0}
-.cc{margin-top:22px;text-align:center}
-.cc .box{margin-top:12px;display:flex;gap:10px;animation:rise .4s var(--ease) both}
-.cc .box input{flex:1;text-align:center;letter-spacing:6px;font-weight:700}
-.cc .box .btn{width:auto;padding:15px 22px}
-.foot{text-align:center;margin-top:30px;font-size:12px;opacity:.85;letter-spacing:.02em}
-.foot b{font-weight:900;font-size:14px;letter-spacing:-.03em}.foot i{font-style:normal;color:var(--a)}
-.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#14102e;color:#fff;padding:13px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .4s var(--pop);z-index:9;max-width:90vw;text-align:center}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.error{background:#FF4D6D;color:#fff;border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;margin:0 0 14px}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{transform:none}}
-@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head>
+.hero{min-height:calc(100vh - 0px);display:grid;place-items:center;padding:24px}
+.card{width:min(420px,100%);background:linear-gradient(160deg,rgba(42,21,144,.85),rgba(26,11,102,.9));border:1px solid var(--glass-b);border-radius:24px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card h1{font-size:26px;margin:0 0 6px}
+.card p{margin:0 0 18px;color:rgba(255,255,255,.75);font-size:14px}
+label{display:block;font-size:12px;font-weight:700;margin:10px 0 6px;color:rgba(255,255,255,.8)}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:1px}
+.check{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.35;margin:14px 0 4px;color:rgba(255,255,255,.85)}
+.check input{width:18px;height:18px;flex:none;margin-top:1px}
+.check a{color:var(--lime);text-decoration:underline;white-space:nowrap}
+.err{color:#ff8fa3;font-size:12px;margin-top:8px;display:none}
+.modal{position:fixed;inset:0;background:rgba(8,2,40,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal.open{display:flex}
+.modal .box{width:min(560px,100%);max-height:80vh;overflow:auto;background:#1a0b66;border:1px solid var(--glass-b);border-radius:18px;padding:18px}
+.modal .box h3{margin:0 0 10px}
+.modal .box .body{white-space:pre-wrap;color:rgba(255,255,255,.85);font-size:14px;line-height:1.5}
+</style>
+</head>
 <body>
-<main><div class='head' id='head'></div><div id='view'></div><div class='foot'>Powered by <b>stay<i>.</i>here</b></div></main>
-<div class='toast' id='toast'></div>
+<div class='hero'>
+<div class='card'>
+<div id='logo'></div>
+<h1 id='bizName'>Join</h1>
+<p id='bizSub'>Join the loyalty programme.</p>
+<div id='fields'></div>
+<label>First name</label><input id='fn' placeholder='First name'>
+<label>Surname</label><input id='sn' placeholder='Surname'>
+<div id='childWrap' style='display:none'><label>Child name</label><input id='cn' placeholder='Child name'></div>
+<div id='extra'></div>
+<label class='check'><input type='checkbox' id='co' checked><span><span id='consentText'></span> <a href='#' onclick='showPrivacy();return false'>Privacy policy</a></span></label>
+<button class='btn' id='joinBtn' style='width:100%;margin-top:14px'>Join</button>
+<div class='err' id='err'></div>
+</div>
+</div>
+<div class='modal' id='privacyModal'><div class='box'><h3>Privacy policy</h3><div class='body' id='privacyBody'></div><button class='btn ghost' style='margin-top:14px' onclick='closePrivacy()'>Close</button></div></div>
 <script>
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const biz=new URLSearchParams(location.search).get('biz');
-const KEY='stay_card_'+biz;
-const $=s=>document.querySelector(s);
-const E=s=>{const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML};
-let info=null,cur=null,tab=detectWallet()==='both'?'apple':detectWallet();
-function lum(h){const n=parseInt(h.slice(1),16);return (.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
-function theme(d){const r=document.documentElement.style;r.setProperty('--p',d.primary_color);r.setProperty('--s',d.secondary_color);r.setProperty('--a',d.accent_color);r.setProperty('--on-a',lum(d.accent_color)>.55?'#0E0725':'#ffffff');$('meta[name=theme-color]').content=d.primary_color;document.title=d.name}
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
-function head(sub){$('#head').innerHTML=`<div class='mark' id='mark'></div><h1>${E(info.name)}</h1><p class='sub'>${E(sub)}</p>`;if(info.logo_url){const i=new Image();i.alt='';i.src=info.logo_url;$('#mark').appendChild(i)}else{$('#mark').textContent=(info.name||'?').trim().charAt(0).toUpperCase()}}
-function fail(t,m){$('#head').innerHTML='';$('#view').innerHTML=`<div class='panel'><h1 style='font-size:24px'>${E(t)}</h1><p class='sub'>${E(m)}</p></div>`}
-function jf(){const f=info.join_fields||{};return {email:f.email!==false,phone:f.phone!==false,birthday:!!f.birthday,marketing:f.marketing!==false}}
-function showJoin(){
- const p=info.program;
- if(!p){head('Loyalty club');$('#view').innerHTML=`<div class='panel'><p class='sub'>This business is still setting up its loyalty program. Please check back soon.</p></div>`;return}
- head(`Join and earn ${p.reward_name} every ${p.visits_required} visits`);
- const f=jf();
- $('#view').innerHTML=`<form class='panel' id='f' novalidate><div id='ferr'></div>
- <label class='check'><input type='checkbox' id='isChild' checked><span>This is for a child</span></label>
- <div id='childFields'>
- <div class='field'><label class='l' for='pn'>Parent name</label><input class='t' id='pn' autocomplete='name' placeholder='Your name'></div>
- <div class='field'><label class='l' for='cn'>Child name</label><input class='t' id='cn' placeholder='Child name'></div>
- </div>
- <div id='adultFields' style='display:none'>
- <div class='field'><label class='l' for='fn'>First name</label><input class='t' id='fn' autocomplete='given-name' placeholder='First name'></div>
- <div class='field'><label class='l' for='sn'>Surname</label><input class='t' id='sn' autocomplete='family-name' placeholder='Surname'></div>
- </div>
- ${f.email?`<div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>`:''}
- ${f.phone?`<div class='field'><label class='l' for='ph'>Phone</label><input class='t' id='ph' type='tel' autocomplete='tel' inputmode='tel' placeholder='Phone number'></div>`:''}
- ${f.birthday?`<div class='field'><label class='l' for='bd'>Birthday</label><input class='t' id='bd' type='date'></div>`:''}
- ${f.marketing?`<label class='check'><input type='checkbox' id='co' checked><span>${E(info.card?.consent_text||'Send me offers and news. I can unsubscribe any time.')}</span></label>`:''}
- <label class='check'><input type='checkbox' id='pv' checked><span>I agree to the privacy policy and terms.</span></label>
- <button class='btn' id='jb' type='submit'>Get my card</button></form>
- <details class='tos'><summary>Privacy policy</summary><div>${E(info.card?.privacy_policy||'We use your details only to run this loyalty programme and contact you about your rewards if you choose marketing updates. You can ask us to remove your details at any time.')}</div></details>
- ${extras()}
- <div class='cc'><button class='link' id='ccBtn' type='button' style='margin:0 auto'>Insert card code</button><div id='ccBox'></div></div>`;
- $('#isChild').onchange=e=>{const on=e.target.checked;$('#childFields').style.display=on?'block':'none';$('#adultFields').style.display=on?'none':'block'};
- $('#f').onsubmit=join;
- $('#ccBtn').onclick=openCode;
-}
-function openCode(){
- $('#ccBtn').style.display='none';
- $('#ccBox').innerHTML=`<div class='box'><input class='t' id='ccIn' inputmode='numeric' maxlength='4' placeholder='0000' autocomplete='off'><button class='btn' id='ccGo' type='button'>Open card</button></div><div id='ccErr' style='margin-top:12px'></div>`;
- const inp=$('#ccIn');inp.focus();
- const go=async()=>{const v=inp.value.trim();if(v.length!==4)return $('#ccErr').innerHTML=`<div class='error'>Enter your 4 digit card code.</div>`;$('#ccGo').disabled=true;const {data,error}=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:v});$('#ccGo').disabled=false;if(error||!data||!data.ok)return $('#ccErr').innerHTML=`<div class='error'>Card not found.</div>`;localStorage.setItem(KEY,data.card_code);showCard(data,'Welcome back!')};
- $('#ccGo').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
-}
-function extras(){const c=info.card||{};let h='';const links=(c.links||[]).filter(l=>/^https?:[/][/]/i.test(l[1]||''));const back=c.back||[];if(links.length)h+=links.map(l=>`<a class='btn ghost' href='${E(l[1])}' target='_blank' rel='noopener'>${E(l[0])}</a>`).join('');if(back.length||c.support)h+=`<div class='info'>${back.map(r=>`<div class='r'><small>${E(r[0])}</small>${E(r[1])}</div>`).join('')}${c.support?`<div class='r'><small>Support</small><a href='mailto:${E(c.support)}'>${E(c.support)}</a></div>`:''}</div>`;if(c.terms)h+=`<details class='tos'><summary>Terms of service</summary><div>${E(c.terms)}</div></details>`;return h}
-async function join(e){
- e.preventDefault();
- const isChild=$('#isChild').checked;
- const er=m=>$('#ferr').innerHTML=`<div class='error'>${E(m)}</div>`;
- const fn=$('#fn')?.value?.trim()||'',sn=$('#sn')?.value?.trim()||'';
- if(!fn||!sn)return er('Please add the first name and surname.');
- if(isChild&&!$('#cn').value.trim())return er('Please add the child name.');
- if(!$('#pv').checked)return er('Please accept the privacy policy and terms.');
- const f=jf(),b=$('#jb');b.disabled=true;b.innerHTML="<span class='spin'></span>Creating your card";
- const args={p_business_id:biz,p_is_child:isChild,p_first_name:fn,p_surname:sn,p_child_name:isChild?$('#cn').value:'',p_email:f.email?$('#em').value:'',p_phone:f.phone?$('#ph').value:'',p_marketing_consent:f.marketing?$('#co').checked:false,p_birthday:f.birthday?($('#bd').value||null):null};
- const {data,error}=await sb.rpc('customer_join_flexible',args);
- if(error){b.disabled=false;b.textContent='Get my card';return er(error.message)}
- localStorage.setItem(KEY,data.card_code);
- showCard(data,'Welcome! Your card is ready.');
-}
-function passOpts(p){const d=cur.d,c=info.card||{},need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need;return {platform:p,name:info.name,logo:info.logo_url,color:c.cardColor||info.primary_color,text:c.textColor||'#ffffff',bg:info.card_bg,stampBg:c.stampBg||'#c080ff',icon:c.icon||'\u2b50',finalIcon:c.finalIcon===undefined?'\ud83c\udf81':c.finalIcon,need,filled,reward:info.program?info.program.reward_name:'Reward',label:c.label||'Loyalty card',holder:d.child_name,code:cur.code,qr:'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&ecc=H&data='+encodeURIComponent(cur.code)}}
-function drawPass(){const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===tab));const wl=$('#wl');if(wl)wl.textContent=tab==='apple'?'Add to Apple Wallet':'Add to Google Wallet'}
-function showCard(d,note){head(note||'Your loyalty card');const code=d.card_code||localStorage.getItem(KEY)||'';cur={d,code};const need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need,left=need-filled;const rw=info.program?info.program.reward_name:'a reward';const m=d.reward_ready?`Reward ready: ${E(rw)}. Show this card at the counter.`:`${left} more visit${left===1?'':'s'} to earn ${E(rw)}.`;const both=detectWallet()==='both';$('#view').innerHTML=`${both?`<div class='tabs' id='tabs'><button data-w='apple'>Apple Wallet</button><button data-w='google'>Google Wallet</button></div>`:''}<div id='passBox'></div><p class='msg'>${m}</p><div class='actions'><button class='btn' id='wl'></button><button class='btn ghost' id='sv'>Save this page</button></div>${extras()}<button class='link' id='no'>Not you? Start over</button>`;if(both)$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.w;drawPass()}};drawPass();$('#wl').onclick=()=>toast('Wallet pass is coming soon');$('#sv').onclick=async()=>{if(navigator.share){try{await navigator.share({title:info.name,url:location.href})}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('Link copied')}catch(e){toast('Bookmark this page to find your card')}}};$('#no').onclick=()=>{localStorage.removeItem(KEY);showJoin()}}
-async function scan(code){const {data,error}=await sb.rpc('customer_scan',{p_business_id:biz,p_card_code:code});if(error){localStorage.removeItem(KEY);return showJoin()}data.card_code=code;showCard(data,data.counted?'Visit added. Welcome back!':'Already counted today. See you next time!')}
-(async()=>{if(!biz)return fail('Missing link','This QR code is not linked to a business.');const {data,error}=await sb.rpc('customer_business_info',{p_business_id:biz});if(error||!data)return fail('Business not found','This link is not valid any more.');info=data;theme(info);const saved=localStorage.getItem(KEY);if(saved&&info.program)scan(saved);else showJoin()})();
+const slug=new URLSearchParams(location.search).get('b');
+let cfg=null;
+logo.innerHTML=logo('Stay');
+function showPrivacy(){privacyBody.textContent=cfg?.privacy_policy||'We collect the details you provide to manage your loyalty membership and improve our service. You can ask us to update or remove your details at any time.';privacyModal.classList.add('open')}
+function closePrivacy(){privacyModal.classList.remove('open')}
+privacyModal.onclick=e=>{if(e.target===privacyModal)closePrivacy()};
+(async()=>{
+ const {data:d,error}=await sb.rpc('public_join_config',{p_slug:slug});
+ if(error||!d){bizName.textContent='Link unavailable';bizSub.textContent='This business link is not active.';joinBtn.style.display='none';return}
+ cfg=d;bizName.textContent=d.business_name;bizSub.textContent=d.join_message||'Join the loyalty programme.';
+ consentText.textContent=d.consent_text||'I agree to the terms and privacy policy.';
+ const f=d.join_fields||{};
+ let h='';
+ if(f.email)h+=`<label>Email</label><input id='em' type='email' placeholder='Email'>`;
+ if(f.phone)h+=`<label>Phone</label><input id='ph' placeholder='Phone'>`;
+ if(f.birthday)h+=`<label>Birthday</label><input id='bd' type='date'>`;
+ extra.innerHTML=h;
+ if(f.child)childWrap.style.display='block';
+})();
+joinBtn.onclick=async()=>{
+ err.style.display='none';
+ if(!fn.value.trim()||!sn.value.trim())return err.textContent='Please enter your first name and surname.',err.style.display='block';
+ if(childWrap.style.display==='block'&&!cn.value.trim())return err.textContent='Please enter the child name.',err.style.display='block';
+ const {data:d,error}=await sb.rpc('customer_join_flexible',{p_slug:slug,p_first_name:fn.value.trim(),p_surname:sn.value.trim(),p_is_child:childWrap.style.display==='block',p_child_name:cn.value.trim(),p_email:em?em.value:'',p_phone:ph?ph.value:'',p_birthday:bd?bd.value:null,p_marketing:mk.checked,p_privacy:co.checked});
+ if(error)return err.textContent=error.message,err.style.display='block';
+ if(!d||!d.ok)return err.textContent=d.error||'Could not join',err.style.display='block';
+ location.href='card.html?c='+encodeURIComponent(d.card_code);
+};
 </script></body></html>
