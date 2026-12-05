@@ -1,1 +1,222 @@
-FULL restored admin.html with validation integrated.
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Admin</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='validate.js'></script>
+<style>
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;align-items:start}
+.two>.glass{margin:0}
+.stat{font-size:28px;font-weight:800;line-height:1.1}
+.chart{width:100%;height:auto;display:block}.chart text{fill:rgba(255,255,255,.7);font-size:10px;font-family:inherit}
+.chart .pt{transition:transform .2s cubic-bezier(.34,1.45,.5,1);transform-box:fill-box;transform-origin:center}
+.chart .pt.hot{transform:scale(2.4)}
+#tip{position:fixed;z-index:300;pointer-events:none;background:#14102e;border:1px solid var(--glass-b);color:#fff;padding:8px 12px;border-radius:12px;font-size:12px;line-height:1.4;opacity:0;transform:translate(-50%,-90%) scale(.85);transition:opacity .18s ease,transform .25s cubic-bezier(.34,1.45,.5,1),left .08s linear,top .08s linear;white-space:nowrap}
+#tip.show{opacity:1;transform:translate(-50%,-125%) scale(1)}
+.ranges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.ranges button{border:1px solid var(--glass-b);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+.ranges button.on{background:var(--lime);color:#0E0725;border-color:var(--lime)}
+.mtools{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
+.mrow:last-child{border-bottom:0}.mrow:hover{background:rgba(255,255,255,.06)}
+.mrow b{font-size:14px}.mrow .muted{font-size:12px}
+.chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(212,255,0,.15);color:var(--lime)}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mini .box{border:1px solid var(--glass-b);border-radius:14px;padding:10px;background:rgba(255,255,255,.04)}
+.mini .box b{display:block;font-size:18px}
+.staff{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0;flex-wrap:wrap}
+.sbtn{display:flex;gap:6px;flex-wrap:wrap}
+.sbtn button{font-size:12px;padding:7px 12px}
+.addstaff{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;margin-bottom:10px}
+.notice{border:1px solid var(--glass-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.05)}
+.notice.unread{border-color:var(--lime);background:rgba(212,255,0,.08)}
+.notice .when{font-size:12px;color:var(--muted);margin-top:4px}
+.notice .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.num{display:flex;align-items:center;gap:8px}
+.num input{flex:1;-moz-appearance:textfield}
+.num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.tri{width:34px;height:34px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);color:var(--lime);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none;transition:transform .15s ease,background .2s ease}
+.tri:hover{background:rgba(212,255,0,.18);transform:scale(1.1)}.tri:active{transform:scale(.9)}
+.tri svg{width:14px;height:14px;fill:currentColor}
+.phone{display:flex;align-items:center;gap:8px}.phone input{flex:1}.phone .flag{min-width:30px;text-align:center;font-size:18px}
+.modal{position:fixed;inset:0;background:rgba(8,2,40,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal.open{display:flex}
+.modal .card{width:min(520px,100%);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#2a1590,#1a0b66);border:1px solid var(--glass-b);border-radius:20px;padding:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#14102e;color:#fff;padding:13px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .4s cubic-bezier(.34,1.45,.5,1);z-index:200;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#printArea{display:none}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:absolute;inset:0;background:#fff;color:#000;padding:24px}}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.mtools{grid-template-columns:1fr 1fr}.addstaff{grid-template-columns:1fr 1fr}.addstaff button{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div id='lock' class='wrap'>
+<div class='topbar'><div id='logoL'></div><a class='btn ghost' href='company.html'>Back to dashboard</a></div>
+<div class='glass' style='text-align:center;max-width:400px;margin:0 auto'>
+<h2 id='lTitle'>Admin PIN</h2><p class='muted' id='lSub'>Enter your 4-digit admin PIN to open Admin.</p>
+<div class='dots' id='dotsEl'></div><div id='lMsg'></div><div class='keys' id='keys'></div>
+<a class='btn' id='toSet' href='settings.html' style='display:none;margin-top:14px'>Create admin PIN in Settings</a>
+</div>
+</div>
+<div id='app' class='wrap wide' style='display:none'>
+<div class='topbar'>
+<div style='display:flex;align-items:center;gap:10px'><div id='logoA'></div><span class='pill' id='planPill' onclick="location.href='plans.html'"></span></div>
+<div class='tbR'>
+<div class='plusWrap' id='rangeWrap'><button class='rangeBtn' id='rangeBtn' type='button' aria-label='Time span'>30</button><div class='plusMenu' id='rangeMenu'><a href='#' data-days='7'>Last 7 days</a><a href='#' data-days='30' class='on'>Last 30 days</a><a href='#' data-days='180'>Last 6 months</a><a href='#' data-days='365'>Last year</a><a href='#' data-days=''>All time</a></div></div>
+<button class='limeBtn' id='pdfBtn' type='button' aria-label='Download PDF' title='Download PDF'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4v11'/><path d='M7 11l5 5 5-5'/><path d='M5 20h14'/></svg></button>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu'>+</button><div class='plusMenu'><a href='company.html'>Dashboard</a><a href='settings.html'>Settings</a><a href='plans.html'>Your plan</a><a href='#' data-so='1'>Sign out</a></div></div>
+</div>
+</div>
+<div class='grid4'>
+<div class='glass'><div class='muted'>Visits</div><div class='stat' id='sVisits'>0</div></div>
+<div class='glass'><div class='muted'>New members</div><div class='stat' id='sNew'>0</div></div>
+<div class='glass'><div class='muted'>Active members</div><div class='stat' id='sActive'>0</div></div>
+<div class='glass'><div class='muted'>Rewards redeemed</div><div class='stat' id='sRewards'>0</div></div>
+</div>
+<div class='glass' style='margin-bottom:16px'><h2>Customer growth</h2><div id='growthChart'></div></div>
+<div class='ranges' id='chartMode'><span class='muted'>Visits and rewards charts</span><button data-m='30' class='on'>Latest 30 days</button><button data-m='month'>This month</button></div>
+<div class='two'>
+<div class='glass'><h2>Visits</h2><div id='visitChart'></div></div>
+<div class='glass'><h2>Rewards redeemed</h2><div id='rewardChart'></div></div>
+</div>
+<div class='glass' style='margin-bottom:16px'>
+<h2>Business at a glance</h2>
+<div class='mini'>
+<div class='box'><span class='muted'>Best day</span><b id='gBestDay'>-</b></div>
+<div class='box'><span class='muted'>Busiest hour</span><b id='gBestHour'>-</b></div>
+<div class='box'><span class='muted'>Average visits per active member</span><b id='gAvg'>0</b></div>
+<div class='box'><span class='muted'>Returning members</span><b id='gRepeat'>0</b></div>
+<div class='box'><span class='muted'>Not visited in 30 days</span><b id='gLapsed30'>0</b></div>
+<div class='box'><span class='muted'>Not visited in 60 days</span><b id='gLapsed60'>0</b></div>
+<div class='box'><span class='muted'>Rewards waiting</span><b id='gAvail'>0</b></div>
+<div class='box'><span class='muted'>Close to a reward</span><b id='gClose'>0</b></div>
+</div>
+</div>
+<div class='glass' style='margin-bottom:16px'>
+<h2>Members</h2>
+<div class='mtools'>
+<input id='q' class='search' placeholder='Search parent or child name'>
+<select id='fFilter'><option value='all'>All members</option><option value='ready'>🎫 Reward ready</option><option value='close'>🎟️ Close to reward</option><option value='none'>No visits yet</option></select>
+<select id='fSort'><option value='smart'>Smart order</option><option value='desc'>Most visited</option><option value='asc'>Least visited</option><option value='az'>A–Z child</option><option value='azp'>A–Z parent</option><option value='new'>Newest</option></select>
+<button class='btn ghost' id='clearFilters'>Clear</button>
+</div>
+<div id='memberList'></div>
+</div>
+<div class='two'>
+<div class='glass'>
+<h2>Staff</h2>
+<div class='muted' style='margin-bottom:10px'>Each staff member signs in on the main page with their own 4-digit PIN. A PIN can only be used once across Stay.</div>
+<div class='addstaff'><input id='sName' placeholder='Staff name'><input id='sPin' placeholder='4-digit PIN' inputmode='numeric' maxlength='4'><button class='btn' type='button' id='sAdd'>Add staff</button></div>
+<div id='staffList'></div>
+</div>
+<div class='glass'>
+<h2>Notifications</h2><div id='noticeList'></div>
+<h2 style='margin-top:22px'>Archive</h2><div id='archiveList'></div>
+</div>
+</div>
+</div>
+<div class='modal' id='memberModal'><div class='card' id='memberCard'></div></div>
+<div class='toast' id='toast'></div>
+<div id='tip'></div>
+<div id='printArea'></div>
+<script>
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const pin=sessionStorage.getItem('companyPin');
+if(!pin) location.href='businesses.html';
+logoL.innerHTML=logo('Admin');logoA.innerHTML=logo('Admin');
+let data=null,buf='',range=30,extra=null,staffRows=[],shown={},c30={visits:[],rewards:[]},cmode='30';
+const when=t=>t?new Date(t).toLocaleString():'';
+const isM=()=>window.innerWidth<700;
+function fdate(i,n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(n-1-i));return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function toast(t,ok){const el=document.getElementById('toast');el.textContent=t;el.style.background=ok===false?'#FF4D6D':'#14102e';el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function line(rows,key,color){const W=320,H=150,pl=26,pb=20,pt=12,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r[key])),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?5:10)),showV=n<=8;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const xy=(r,i)=>({x:pl+i*bw+bw*.5,y:H-pb-(r[key]/mx)*(H-pt-pb)});const pts=rows.map((r,i)=>{const {x,y}=xy(r,i);return `<circle class='pt' data-i='${i}' cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='${n>20?2:3}' fill='${color}'/>${showV?`<text x='${x.toFixed(1)}' y='${(y-7).toFixed(1)}' text-anchor='middle' font-size='9'>${r[key]}</text>`:''}`}).join('');const path=rows.map((r,i)=>{const {x,y}=xy(r,i);return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`}).join(' ');const labels=rows.map((r,i)=>i%step===0?`<text x='${(pl+i*bw+bw*.5).toFixed(1)}' y='${H-5}' text-anchor='middle'>${esc(r.m)}</text>`:'').join('');const hits=rows.map((r,i)=>`<rect class='hit' x='${(pl+i*bw).toFixed(1)}' y='0' width='${bw.toFixed(1)}' height='${H-pb}' fill='transparent' data-i='${i}' data-v='${r[key]}' data-d='${fdate(i,n)}'/>`).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}<path d='${path}' fill='none' stroke='${color}' stroke-width='2.5'/>${pts}${labels}${hits}</svg>`}
+function growth(rows){const W=420,H=170,pl=26,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.new)),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?6:12));let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const bars=rows.map((r,i)=>{const h=(r.new/mx)*(H-pt-pb),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='3' fill='#c9f31d'><title>${esc(r.m)}: ${r.new}</title></rect>${i%step===0?`<text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.m)}</text>`:''}`}).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}${bars}</svg>`}
+function hot(el,i){el.querySelectorAll('.pt').forEach(c=>c.classList.toggle('hot',c.dataset.i===String(i)))}
+function bindTip(el,label){const show=e=>{const h=e.target.closest('.hit');if(!h)return;hot(el,h.dataset.i);tip.innerHTML=`<b>${h.dataset.d}</b><br>${h.dataset.v} ${label}`;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.classList.add('show')};el.onmousemove=show;el.onclick=show;el.onmouseleave=()=>{tip.classList.remove('show');hot(el,-1)}}
+document.addEventListener('click',e=>{if(!e.target.closest('.chart'))tip.classList.remove('show')});
+window.addEventListener('resize',()=>{if(data){growthChart.innerHTML=growth(data.growth||[]);renderCharts()}});
+function need(){return (data&&data.program&&data.program.visits_required)||0}
+function closeIds(){return new Set((data?.close||[]).map(x=>x.id))}
+function state(m){const n=need();const close=closeIds().has(m.id);const ready=n>0&&m.visits>=n;return {close,ready}}
+function ordered(){
+ const s=q.value.toLowerCase();
+ let list=(data?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s));
+ const f=fFilter.value;
+ if(f==='ready')list=list.filter(m=>state(m).ready);
+ if(f==='close')list=list.filter(m=>state(m).close);
+ if(f==='none')list=list.filter(m=>m.visits===0);
+ const sort=fSort.value;
+ if(sort==='desc')list.sort((a,b)=>b.visits-a.visits);
+ if(sort==='asc')list.sort((a,b)=>a.visits-b.visits);
+ if(sort==='az')list.sort((a,b)=>(a.child_name||'').localeCompare(b.child_name||''));
+ if(sort==='azp')list.sort((a,b)=>(a.parent_name||'').localeCompare(b.parent_name||''));
+ if(sort==='new')list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ if(sort==='smart'){
+ const topIds=(data.top||[]).filter(t=>t.visits>0).slice(0,3).map(t=>t.id);
+ const top=topIds.map(id=>list.find(m=>m.id===id)).filter(Boolean);
+ const used=new Set(top.map(m=>m.id));
+ const ready=list.filter(m=>!used.has(m.id)&&state(m).ready);ready.forEach(m=>used.add(m.id));
+ const close=list.filter(m=>!used.has(m.id)&&state(m).close);close.forEach(m=>used.add(m.id));
+ const rest=list.filter(m=>!used.has(m.id)).sort((a,b)=>b.visits-a.visits);
+ list=[...top,...ready,...close,...rest];
+ }
+ return list;
+}
+function renderMembers(){
+ const list=ordered();
+ const sort=fSort.value;
+ const medals=['🥇','🥈','🥉'];
+ const topIds=(data?.top||[]).filter(t=>t.visits>0).slice(0,3).map(t=>t.id);
+ memberList.innerHTML=list.map(m=>{const st=state(m);const ti=topIds.indexOf(m.id);const icon=sort==='smart'&&ti>-1?medals[ti]:(st.ready?'🎫':(st.close?'🎟️':''));return `<div class='mrow' data-open='${esc(m.id)}'><div><b>${icon?icon+' ':''}${esc(m.child_name)}</b><div class='muted'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div></div><div style='display:flex;align-items:center;gap:10px'><span class='chip'>${m.visits} visits</span></div></div>`}).join('')||`<div class='muted'>No members match</div>`;
+ gClose.textContent=(data?.close||[]).length;
+}
+function renderCharts(){
+ if(!data)return;
+ const v=cmode==='month'?data.visits_month:c30.visits, r=cmode==='month'?data.rewards_month:c30.rewards;
+ visitChart.innerHTML=line(v||[],'v','#c9f31d');rewardChart.innerHTML=line(r||[],'v','#7b4dff');
+ bindTip(visitChart,'visits');bindTip(rewardChart,'rewards redeemed');
+}
+function renderStaff(){staffList.innerHTML=staffRows.map(s=>`<div class='staff'><div style='flex:1;min-width:140px'><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'} • ${shown[s.id]?'PIN '+esc(shown[s.id]):'PIN set earlier (reset it to see a new one)'}</div></div><div class='sbtn'><button class='btn ghost' data-ren='${esc(s.id)}'>Rename</button><button class='btn ghost' data-staff='${esc(s.id)}'>Reset PIN</button><button class='btn ghost' data-tog='${esc(s.id)}'>${s.active?'Deactivate':'Activate'}</button></div></div>`).join('')||`<div class='muted'>No staff yet</div>`}
+function renderNotices(){const n=extra?.notices||[],a=extra?.archived||[];noticeList.innerHTML=n.map(x=>`<div class='notice ${x.read?'':'unread'}'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'>${x.read?'':`<button class='btn ghost' data-read='${esc(x.id)}'>Mark as read</button>`}<button class='btn ghost' data-arch='${esc(x.id)}'>Archive</button></div></div>`).join('')||`<div class='muted'>No notifications</div>`;archiveList.innerHTML=a.map(x=>`<div class='notice'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'><button class='btn ghost' data-restore='${esc(x.id)}'>Restore</button></div></div>`).join('')||`<div class='muted'>Nothing archived</div>`}
+function openMember(id){const m=(data?.members||[]).find(x=>x.id===id);if(!m)return;memberCard.innerHTML=`<h2 style='margin:0'>${esc(m.child_name)}</h2><div class='muted' style='margin:4px 0 14px'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div><div class='row'><div><label>Child name</label><input id='fChild' value="${esc(m.child_name||'')}"></div><div><label>Parent name</label><input id='fParent' value="${esc(m.parent_name||'')}"></div></div><div class='row'><div><label>Email</label><input id='fEmail' value="${esc(m.email||'')}"></div><div><label>Phone</label><div class='phone'><span class='flag' id='fFlag'></span><input id='fPhone' value="${esc(m.phone||'')}"></div></div></div><div class='row'><div><label>Visits</label><div class='num'><input id='fVisits' type='number' min='0' max='500' value='${m.visits}'><button type='button' class='tri' id='vUp' aria-label='More visits'><svg viewBox='0 0 24 24'><path d='M12 5l9 14H3z'/></svg></button><button type='button' class='tri' id='vDn' aria-label='Fewer visits'><svg viewBox='0 0 24 24'><path d='M12 19L3 5h18z'/></svg></button></div></div><div style='align-self:end'><label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='fMarketing' ${m.marketing?'checked':''}> Marketing consent</label></div></div><div style='display:flex;gap:10px;margin-top:16px'><button class='btn' type='button' id='saveM'>Save changes</button><button class='btn ghost' type='button' id='closeM'>Close</button></div>`;document.getElementById('vUp').onclick=()=>{fVisits.value=Math.min(500,(Number(fVisits.value)||0)+1)};document.getElementById('vDn').onclick=()=>{fVisits.value=Math.max(0,(Number(fVisits.value)||0)-1)};STAY.bind(document.getElementById('fPhone'),document.getElementById('fFlag'));document.getElementById('saveM').onclick=()=>saveMember(m.id);document.getElementById('closeM').onclick=closeMember;memberModal.classList.add('open')}
+function closeMember(){memberModal.classList.remove('open')}
+async function saveMember(id){const btn=document.getElementById('saveM');const em=document.getElementById('fEmail'),ph=document.getElementById('fPhone');if(em.value.trim()&&!STAY.emailOk(em.value))return toast('Enter a valid email address',false);if(ph.value.trim()&&!STAY.valid(ph))return toast('Enter a valid phone number',false);btn.disabled=true;const {error}=await sb.rpc('company_admin_edit_member',{p_pin:pin,p_card_id:id,p_child_name:document.getElementById('fChild').value,p_parent_name:document.getElementById('fParent').value,p_email:em.value.trim(),p_phone:ph.dataset.full||ph.value.trim(),p_marketing:document.getElementById('fMarketing').checked,p_visits:Number(document.getElementById('fVisits').value)});btn.disabled=false;if(error)return toast(error.message,false);toast('Member saved',true);closeMember();load(true)}
+async function loadPlan(){const {data:o}=await sb.rpc('company_overview',{p_pin:pin});const pl=o&&o.plan;planPill.textContent=pl?pl.charAt(0).toUpperCase()+pl.slice(1):'No plan';planPill.classList.toggle('lime',!!pl)}
+async function loadStaff(){const {data:d,error}=await sb.rpc('company_admin_staff_list',{p_pin:pin});if(error)return toast(error.message,false);staffRows=d||[];renderStaff()}
+async function loadExtra(){const {data:d,error}=await sb.rpc('company_admin_overview',{p_pin:pin});if(error)return toast(error.message,false);extra=d;renderNotices();loadStaff()}
+async function load30(){if(range===30&&data){c30={visits:data.visits||[],rewards:data.rewards||[]};return}const {data:d}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:30});c30={visits:d?.visits||[],rewards:d?.rewards||[]}}
+async function load(withExtra){const {data:d,error}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:range||null});if(error)return toast(error.message,false);data=d;sVisits.textContent=d.stats.visits;sNew.textContent=d.stats.new;sActive.textContent=d.stats.active;sRewards.textContent=d.stats.rewards;gBestDay.textContent=d.stats.bestday;gBestHour.textContent=d.stats.besthour>=0?d.stats.besthour+':00':'-';gAvg.textContent=d.stats.avg;gRepeat.textContent=d.stats.repeat;gLapsed30.textContent=d.stats.lapsed30;gLapsed60.textContent=d.stats.lapsed60;gAvail.textContent=d.stats.available;growthChart.innerHTML=growth(d.growth||[]);renderMembers();await load30();renderCharts();if(withExtra||!extra)loadExtra()}
+function rangeLabel(){return range===7?'Last 7 days':range===30?'Last 30 days':range===180?'Last 6 months':range===365?'Last year':'All time'}
+function pdf(){
+ const label=rangeLabel();
+ const rows=ordered().map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.child_name)}</td><td>${esc(m.parent_name||'')}</td><td>${m.visits}</td></tr>`).join('');
+ printArea.innerHTML=`<h1>Stay report — ${label}</h1><p>Visits: ${data.stats.visits} • New members: ${data.stats.new} • Active: ${data.stats.active} • Rewards redeemed: ${data.stats.rewards}</p><table border='1' cellspacing='0' cellpadding='6' style='width:100%;border-collapse:collapse'><thead><tr><th>#</th><th>Child</th><th>Parent</th><th>Visits</th></tr></thead><tbody>${rows}</tbody></table>`;
+ window.print();
+}
+rangeMenu.onclick=e=>{const a=e.target.closest('a[data-days]');if(!a)return;e.preventDefault();rangeMenu.querySelectorAll('a').forEach(x=>x.classList.remove('on'));a.classList.add('on');range=a.dataset.days?+a.dataset.days:null;rangeBtn.textContent=range===null?'All':range===180?'6M':range===365?'1Y':String(range);load()};
+chartMode.onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;chartMode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cmode=b.dataset.m;renderCharts()};
+pdfBtn.onclick=pdf;
+q.oninput=renderMembers;fFilter.onchange=renderMembers;fSort.onchange=renderMembers;
+clearFilters.onclick=()=>{q.value='';fFilter.value='all';fSort.value='smart';renderMembers()};
+memberList.onclick=e=>{const b=e.target.closest('[data-open]');if(b)openMember(b.dataset.open)};
+memberModal.onclick=e=>{if(e.target===memberModal)closeMember()};
+sPin.oninput=()=>{sPin.value=sPin.value.replace(/\D/g,'').slice(0,4)};
+sAdd.onclick=async()=>{const n=sName.value.trim(),p=sPin.value.trim();if(!n)return toast('Enter a staff name',false);if(!/^[0-9]{4}$/.test(p))return toast('Use a 4 digit PIN',false);const {data:r,error}=await sb.rpc('company_admin_add_staff',{p_pin:pin,p_name:n,p_staff_pin:p});if(error)return toast(error.message,false);shown[r.id]=r.pin;sName.value='';sPin.value='';toast('Staff added',true);loadStaff()};
+staffList.onclick=async e=>{
+ const rn=e.target.closest('[data-ren]'),rs=e.target.closest('[data-staff]'),tg=e.target.closest('[data-tog]');
+ if(rn){const s=staffRows.find(x=>x.id===rn.dataset.ren);const nm=prompt('Staff name',s?s.name:'');if(!nm)return;const {error}=await sb.rpc('company_admin_rename_staff',{p_pin:pin,p_staff_id:rn.dataset.ren,p_name:nm});if(error)return toast(error.message,false);toast('Name updated',true);loadStaff()}
+ else if(rs){const p=prompt('Enter a new 4 digit staff PIN');if(!p)return;const {data:r,error}=await sb.rpc('company_admin_reset_staff_pin',{p_pin:pin,p_staff_id:rs.dataset.staff,p_new_pin:p});if(error)return toast(error.message,false);shown[rs.dataset.staff]=r.pin;toast('Staff PIN updated',true);renderStaff()}
+ else if(tg){const s=staffRows.find(x=>x.id===tg.dataset.tog);const {error}=await sb.rpc('company_admin_set_staff_active',{p_pin:pin,p_staff_id:tg.dataset.tog,p_active:!(s&&s.active)});if(error)return toast(error.message,false);loadStaff()}
+};
+noticeList.onclick=async e=>{const r=e.target.closest('[data-read]'),a=e.target.closest('[data-arch]');if(r){await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:r.dataset.read});loadExtra()}else if(a){await sb.rpc('company_archive_notice',{p_pin:pin,p_id:a.dataset.arch,p_archived:true});loadExtra()}};
+archiveList.onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;await sb.rpc('company_archive_notice',{p_pin:pin,p_id:b.dataset.restore,p_archived:false});loadExtra()};
+function drawDots(){dotsEl.innerHTML=[0,1,2,3].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join('')}
+function press(k){lMsg.innerHTML='';if(k==='⌫'){buf=buf.slice(0,-1);drawDots();return}if(k==='✓'){return tryUnlock()}if(buf.length<4){buf+=k;drawDots();if(buf.length===4)tryUnlock()}}
+keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
+keys.onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k2)};
+document.addEventListener('keydown',e=>{if(lock.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
+async function tryUnlock(){if(buf.length<4)return toast('Use 4 digits',false);const mine=buf;const {data:u,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});buf='';drawDots();if(error)return toast(error.message,false);if(!u||!u.ok)return toast(u&&u.error==='not_set'?'No admin PIN yet. Create one in Settings.':'Wrong admin PIN',false);lock.style.display='none';app.style.display='block';load(true);loadPlan()}
+(async()=>{drawDots();const {data:s,error}=await sb.rpc('company_settings_status',{p_pin:pin});if(error){location.href='businesses.html';return}if(!s.admin_pin_set){lTitle.textContent='Admin PIN needed';lSub.textContent='Admin is locked. Create your admin PIN in Settings first.';keys.style.display='none';dotsEl.style.display='none';toSet.style.display='inline-flex'}})();
+</script></body></html>
