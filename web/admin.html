@@ -107,12 +107,14 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const pin=sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoL.innerHTML=logo('Admin');logoA.innerHTML=logo('Admin');
-let data=null,buf='',range=30;
+let data=null,buf='',range=30,extra=null;
 const when=t=>t?new Date(t).toLocaleString():'';
 function toast(t,ok){const el=document.getElementById('toast');el.textContent=t;el.style.background=ok===false?'#FF4D6D':'#14102e';el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function line(rows,key,color){const W=320,H=150,pl=26,pb=20,pt=8,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r[key])),bw=(W-pl-6)/n;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const pts=rows.map((r,i)=>{const x=pl+i*bw+bw*.5,y=H-pb-(r[key]/mx)*(H-pt-pb);return `<circle cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='3' fill='${color}'/><text x='${x.toFixed(1)}' y='${(y-7).toFixed(1)}' text-anchor='middle' font-size='9'>${r[key]}</text>`}).join('');const path=rows.map((r,i)=>{const x=pl+i*bw+bw*.5,y=H-pb-(r[key]/mx)*(H-pt-pb);return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`}).join(' ');const labels=rows.map((r,i)=>`<text x='${(pl+i*bw+bw*.5).toFixed(1)}' y='${H-5}' text-anchor='middle'>${esc(r.m)}</text>`).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'><path d='${path}' fill='none' stroke='${color}' stroke-width='2.5'/>${pts}${g}${labels}</svg>`}
 function growth(rows){const W=420,H=170,pl=26,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.new)),bw=(W-pl-6)/n;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const bars=rows.map((r,i)=>{const h=(r.new/mx)*(H-pt-pb),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='4' fill='#c9f31d'/><text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.m)}</text>`}).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}${bars}</svg>`}
-function state(m){const need=(data.program?.visits_required)||0;const close=(data.close||[]).some(x=>x.id===m.id);const ready=need>0&&m.visits>=need&&!close;return {close,ready}}
+function need(){return (data&&data.program&&data.program.visits_required)||0}
+function closeIds(){return new Set((data?.close||[]).map(x=>x.id))}
+function state(m){const n=need();const close=closeIds().has(m.id);const ready=n>0&&m.visits>=n;return {close,ready}}
 function ordered(){
  const s=q.value.toLowerCase();
  let list=(data?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s));
@@ -127,27 +129,32 @@ function ordered(){
  if(sort==='azp')list.sort((a,b)=>(a.parent_name||'').localeCompare(b.parent_name||''));
  if(sort==='new')list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  if(sort==='smart'){
- const top=(data.top||[]).slice(0,3);
- const ready=list.filter(m=>state(m).ready);
- const close=list.filter(m=>state(m).close&&!state(m).ready);
- const rest=list.filter(m=>!top.includes(m)&&!state(m).ready&&!state(m).close).sort((a,b)=>b.visits-a.visits);
+ const topIds=(data.top||[]).filter(t=>t.visits>0).slice(0,3).map(t=>t.id);
+ const top=topIds.map(id=>list.find(m=>m.id===id)).filter(Boolean);
+ const used=new Set(top.map(m=>m.id));
+ const ready=list.filter(m=>!used.has(m.id)&&state(m).ready);ready.forEach(m=>used.add(m.id));
+ const close=list.filter(m=>!used.has(m.id)&&state(m).close);close.forEach(m=>used.add(m.id));
+ const rest=list.filter(m=>!used.has(m.id)).sort((a,b)=>b.visits-a.visits);
  list=[...top,...ready,...close,...rest];
  }
  return list;
 }
 function renderMembers(){
  const list=ordered();
+ const sort=fSort.value;
  const medals=['🥇','🥈','🥉'];
- memberList.innerHTML=list.map((m,i)=>{const st=state(m);const icon=sort==='smart'&&i<3?medals[i]:(st.ready?'🎫':(st.close?'🎟️':''));return `<div class='mrow' data-open='${esc(m.id)}'><div><b>${icon?icon+' ':''}${esc(m.child_name)}</b><div class='muted'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div></div><div style='display:flex;align-items:center;gap:10px'><span class='chip'>${m.visits} visits</span></div></div>`}).join('')||`<div class='muted'>No members match</div>`;
- gClose.textContent=(data.close||[]).length;
+ const topIds=(data?.top||[]).filter(t=>t.visits>0).slice(0,3).map(t=>t.id);
+ memberList.innerHTML=list.map(m=>{const st=state(m);const ti=topIds.indexOf(m.id);const icon=sort==='smart'&&ti>-1?medals[ti]:(st.ready?'🎫':(st.close?'🎟️':''));return `<div class='mrow' data-open='${esc(m.id)}'><div><b>${icon?icon+' ':''}${esc(m.child_name)}</b><div class='muted'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div></div><div style='display:flex;align-items:center;gap:10px'><span class='chip'>${m.visits} visits</span></div></div>`}).join('')||`<div class='muted'>No members match</div>`;
+ gClose.textContent=(data?.close||[]).length;
 }
-function renderStaff(){staffList.innerHTML=(data?.staff||[]).map(s=>`<div class='staff'><div><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'}</div></div><button class='btn ghost' data-staff='${esc(s.id)}'>Reset PIN</button></div>`).join('')||`<div class='muted'>No staff yet</div>`}
-function renderNotices(){const n=data?.notices||[],a=data?.archived||[];noticeList.innerHTML=n.map(x=>`<div class='notice ${x.read?'':'unread'}'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'>${x.read?'':`<button class='btn ghost' data-read='${esc(x.id)}'>Mark as read</button>`}<button class='btn ghost' data-arch='${esc(x.id)}'>Archive</button></div></div>`).join('')||`<div class='muted'>No notifications</div>`;archiveList.innerHTML=a.map(x=>`<div class='notice'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'><button class='btn ghost' data-restore='${esc(x.id)}'>Restore</button></div></div>`).join('')||`<div class='muted'>Nothing archived</div>`}
+function renderStaff(){staffList.innerHTML=(extra?.staff||[]).map(s=>`<div class='staff'><div><b>${esc(s.name)}</b><div class='muted'>${s.active?'Active':'Inactive'}</div></div><button class='btn ghost' data-staff='${esc(s.id)}'>Reset PIN</button></div>`).join('')||`<div class='muted'>No staff yet</div>`}
+function renderNotices(){const n=extra?.notices||[],a=extra?.archived||[];noticeList.innerHTML=n.map(x=>`<div class='notice ${x.read?'':'unread'}'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'>${x.read?'':`<button class='btn ghost' data-read='${esc(x.id)}'>Mark as read</button>`}<button class='btn ghost' data-arch='${esc(x.id)}'>Archive</button></div></div>`).join('')||`<div class='muted'>No notifications</div>`;archiveList.innerHTML=a.map(x=>`<div class='notice'><b>${esc(x.title)}</b><div>${esc(x.body)}</div><div class='when'>${esc(when(x.at))}</div><div class='actions'><button class='btn ghost' data-restore='${esc(x.id)}'>Restore</button></div></div>`).join('')||`<div class='muted'>Nothing archived</div>`}
 function openMember(id){const m=(data?.members||[]).find(x=>x.id===id);if(!m)return;memberCard.innerHTML=`<div style='display:flex;justify-content:space-between;align-items:center'><h2 style='margin:0'>${esc(m.child_name)}</h2><button class='btn ghost' onclick='closeMember()'>Close</button></div><div class='muted' style='margin:4px 0 14px'>${esc(m.parent_name||'-')} • ${esc(m.card_code||'-')}</div><div class='row'><div><label>Child name</label><input id='fChild' value="${esc(m.child_name||'')}"></div><div><label>Parent name</label><input id='fParent' value="${esc(m.parent_name||'')}"></div></div><div class='row'><div><label>Email</label><input id='fEmail' value="${esc(m.email||'')}"></div><div><label>Phone</label><input id='fPhone' value="${esc(m.phone||'')}"></div></div><div class='row'><div><label>Visits</label><input id='fVisits' type='number' min='0' max='500' value='${m.visits}'></div><div style='align-self:end'><label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='fMarketing' ${m.marketing?'checked':''}> Marketing consent</label></div></div><button class='btn' onclick='saveMember(\'${esc(m.id)}\')'>Save member</button>`;memberModal.classList.add('open')}
 function closeMember(){memberModal.classList.remove('open')}
-async function saveMember(id){const {error}=await sb.rpc('company_admin_edit_member',{p_pin:pin,p_card_id:id,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMarketing.checked,p_visits:Number(fVisits.value)});if(error)return toast(error.message,false);toast('Member saved',true);closeMember();load()}
+async function saveMember(id){const {error}=await sb.rpc('company_admin_edit_member',{p_pin:pin,p_card_id:id,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMarketing.checked,p_visits:Number(fVisits.value)});if(error)return toast(error.message,false);toast('Member saved',true);closeMember();load(true)}
 async function loadPlan(){const {data:o}=await sb.rpc('company_overview',{p_pin:pin});const pl=o&&o.plan;planPill.textContent=pl?pl.charAt(0).toUpperCase()+pl.slice(1):'No plan';planPill.classList.toggle('lime',!!pl)}
-async function load(){const {data:d,error}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:range||null});if(error)return toast(error.message,false);data=d;sVisits.textContent=d.stats.visits;sNew.textContent=d.stats.new;sActive.textContent=d.stats.active;sRewards.textContent=d.stats.rewards;gBestDay.textContent=d.stats.bestday;gBestHour.textContent=d.stats.besthour>=0?d.stats.besthour+':00':'-';gAvg.textContent=d.stats.avg;gRepeat.textContent=d.stats.repeat;gLapsed30.textContent=d.stats.lapsed30;gLapsed60.textContent=d.stats.lapsed60;gAvail.textContent=d.stats.available;growthChart.innerHTML=growth(d.growth||[]);visitChart.innerHTML=line(d.visits||[],'v','#c9f31d');rewardChart.innerHTML=line(d.rewards||[],'v','#7b4dff');renderMembers();renderStaff();renderNotices()}
+async function loadExtra(){const {data:d,error}=await sb.rpc('company_admin_overview',{p_pin:pin});if(error)return toast(error.message,false);extra=d;renderStaff();renderNotices()}
+async function load(withExtra){const {data:d,error}=await sb.rpc('company_admin_overview_range',{p_pin:pin,p_days:range||null});if(error)return toast(error.message,false);data=d;sVisits.textContent=d.stats.visits;sNew.textContent=d.stats.new;sActive.textContent=d.stats.active;sRewards.textContent=d.stats.rewards;gBestDay.textContent=d.stats.bestday;gBestHour.textContent=d.stats.besthour>=0?d.stats.besthour+':00':'-';gAvg.textContent=d.stats.avg;gRepeat.textContent=d.stats.repeat;gLapsed30.textContent=d.stats.lapsed30;gLapsed60.textContent=d.stats.lapsed60;gAvail.textContent=d.stats.available;growthChart.innerHTML=growth(d.growth||[]);visitChart.innerHTML=line(d.visits||[],'v','#c9f31d');rewardChart.innerHTML=line(d.rewards||[],'v','#7b4dff');renderMembers();if(withExtra||!extra)loadExtra()}
 function pdf(){
  const label=range===7?'Last 7 days':range===30?'Last 30 days':range===180?'Last 6 months':range===365?'Last year':'All time';
  const rows=ordered().map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.child_name)}</td><td>${esc(m.parent_name||'')}</td><td>${m.visits}</td></tr>`).join('');
@@ -161,13 +168,13 @@ clearFilters.onclick=()=>{q.value='';fFilter.value='all';fSort.value='smart';ren
 memberList.onclick=e=>{const b=e.target.closest('[data-open]');if(b)openMember(b.dataset.open)};
 memberModal.onclick=e=>{if(e.target===memberModal)closeMember()};
 staffList.onclick=async e=>{const b=e.target.closest('[data-staff]');if(!b)return;const p=prompt('Enter a new 4 digit staff PIN');if(!p)return;const {error}=await sb.rpc('company_admin_reset_staff_pin',{p_pin:pin,p_staff_id:b.dataset.staff,p_new_pin:p});toast(error?error.message:'Staff PIN reset',!error)};
-noticeList.onclick=async e=>{const r=e.target.closest('[data-read]'),a=e.target.closest('[data-arch]');if(r){await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:r.dataset.read});load()}else if(a){await sb.rpc('company_archive_notice',{p_pin:pin,p_id:a.dataset.arch,p_archived:true});load()}};
-archiveList.onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;await sb.rpc('company_archive_notice',{p_pin:pin,p_id:b.dataset.restore,p_archived:false});load()};
+noticeList.onclick=async e=>{const r=e.target.closest('[data-read]'),a=e.target.closest('[data-arch]');if(r){await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:r.dataset.read});loadExtra()}else if(a){await sb.rpc('company_archive_notice',{p_pin:pin,p_id:a.dataset.arch,p_archived:true});loadExtra()}};
+archiveList.onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;await sb.rpc('company_archive_notice',{p_pin:pin,p_id:b.dataset.restore,p_archived:false});loadExtra()};
 function drawDots(){dotsEl.innerHTML=[0,1,2,3].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join('')}
 function press(k){lMsg.innerHTML='';if(k==='⌫'){buf=buf.slice(0,-1);drawDots();return}if(k==='✓'){return tryUnlock()}if(buf.length<4){buf+=k;drawDots();if(buf.length===4)tryUnlock()}}
 keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
 keys.onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k2)};
 document.addEventListener('keydown',e=>{if(lock.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
-async function tryUnlock(){if(buf.length<4)return toast('Use 4 digits',false);const mine=buf;const {data:u,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});buf='';drawDots();if(error)return toast(error.message,false);if(!u||!u.ok)return toast(u&&u.error==='not_set'?'No admin PIN yet. Create one in Settings.':'Wrong admin PIN',false);lock.style.display='none';app.style.display='block';load();loadPlan()}
+async function tryUnlock(){if(buf.length<4)return toast('Use 4 digits',false);const mine=buf;const {data:u,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});buf='';drawDots();if(error)return toast(error.message,false);if(!u||!u.ok)return toast(u&&u.error==='not_set'?'No admin PIN yet. Create one in Settings.':'Wrong admin PIN',false);lock.style.display='none';app.style.display='block';load(true);loadPlan()}
 (async()=>{drawDots();const {data:s,error}=await sb.rpc('company_settings_status',{p_pin:pin});if(error){location.href='businesses.html';return}if(!s.admin_pin_set){lTitle.textContent='Admin PIN needed';lSub.textContent='Admin is locked. Create your admin PIN in Settings first.';keys.style.display='none';dotsEl.style.display='none';toSet.style.display='inline-flex'}})();
 </script></body></html>
