@@ -1,1 +1,266 @@
-FULL RESTORED SETTINGS PAGE — original layout with a separate Join page fields section above Advanced settings, including Child name toggle and existing autosave.
+<!DOCTYPE html>
+<html lang='en'><head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
+<title>Settings</title>
+<link rel='stylesheet' href='styles.css'>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='pass.js'></script>
+<style>
+details.sec{padding:0}details.sec>summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;gap:12px;font-weight:900;text-transform:uppercase;letter-spacing:-.03em;font-size:18px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'+';margin-left:auto;font-size:22px;transition:transform .3s var(--pop)}
+details.sec[open]>summary::after{transform:rotate(45deg)}
+details.sec>summary .n{font-size:12px;color:var(--lime);letter-spacing:.08em}
+details.sec .sb{padding:0 22px 22px}
+.step{display:flex;align-items:center;gap:8px}.step input{text-align:center;font-weight:700;font-size:18px;padding:12px 6px}.step button{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:22px;cursor:pointer;transition:transform .2s var(--pop),background .2s}.step button:hover{background:rgba(255,255,255,.2);transform:scale(1.08)}.step button:active{transform:scale(.92)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin-top:10px;max-height:196px;overflow:auto;padding:2px}
+.pick button{aspect-ratio:1;border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;padding:0;transition:transform .2s var(--pop),background .2s}.pick button:hover{transform:scale(1.1);background:rgba(255,255,255,.18)}.pick button.sel{border-color:var(--lime);background:rgba(212,255,0,.2);box-shadow:0 0 0 3px rgba(212,255,0,.2)}.pick img{width:70%;height:70%;object-fit:contain}
+.tg{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1);font-weight:600;font-size:14px;cursor:pointer}.tg em{font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.16);border-radius:99px;padding:3px 10px;margin-left:auto}.tg.off{opacity:.55}.tg.locked{cursor:default;opacity:1}
+.lrow{display:grid;grid-template-columns:1fr 1.4fr 40px;gap:8px;margin-top:8px}.lrow button{border-radius:12px;border:1px solid var(--glass-b);background:transparent;color:#fff;cursor:pointer;font-size:18px}
+.ststat{font-size:13px;font-weight:700;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap;transition:opacity .4s ease,background .3s ease,color .3s ease;opacity:0}.ststat.show{opacity:1}.ststat.ok{background:rgba(212,255,0,.18);color:var(--lime)}.ststat.err{background:var(--danger);color:#fff;white-space:normal;max-width:240px}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.08);border-radius:99px;padding:4px;margin-bottom:12px}.tabs button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px;cursor:pointer;transition:background .25s}.tabs button.on{background:var(--lime);color:var(--night)}
+input[type=range]{padding:0;height:6px;accent-color:#d4ff00}
+select{appearance:none;-webkit-appearance:none}
+textarea{min-height:90px;resize:vertical}
+.flink{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:16px}
+</style>
+</head>
+<body>
+<div class='wrap wide'>
+<div class='topbar'><div id='logoA'></div><div><span class='ststat' id='st'></span><a class='btn ghost' id='backBtn' href='company.html'>Back to dashboard</a></div></div>
+<h1>Settings</h1>
+<p class='muted' id='bizSub' style='margin:0 0 20px'>Design your loyalty card and join page. Everything saves by itself.</p>
+<div id='gate' class='glass' style='display:none;text-align:center;max-width:400px;margin:0 auto'>
+<h2 id='gTitle'></h2><p class='muted' id='gSub'></p>
+<div class='dots' id='dotsEl'></div><div id='gMsg'></div><div class='keys' id='keys'></div>
+<button class='flink' id='forgot' type='button' style='display:none'>Forgot PIN? Ask for a reset</button>
+</div>
+<div id='panel' style='display:none'>
+<div class='cols'>
+<div>
+<details class='sec glass' open><summary><span class='n'>01</span>Basic information</summary><div class='sb'>
+<label>Card identifier</label><input data-k='label' maxlength='30' placeholder='Card #1'>
+<div class='row'><div><label>Loyalty card type</label><select data-k='type'><option value='stamp'>Stamp</option><option disabled>Points (coming soon)</option><option disabled>Cashback (coming soon)</option></select></div>
+<div><label>Card language</label><select data-k='lang'><option value='en'>English</option><option value='es'>Español</option><option value='de'>Deutsch</option><option value='fr'>Français</option><option value='it'>Italiano</option></select></div></div>
+<p class='hint'>Language is saved now. Translated customer pages are coming soon.</p>
+</div></details>
+<details class='sec glass' open><summary><span class='n'>02</span>Appearance</summary><div class='sb'>
+<label>Logo</label>
+<label class='drop' for='fLogo' style='margin:0'><span class='thumb' id='thumb'>+</span><span><b id='dropT'>Upload your logo</b><span class='muted'>PNG, JPG or SVG. Resized for you.</span></span></label>
+<input type='file' id='fLogo' accept='image/*'>
+<button class='btn ghost sm' id='rmLogo' style='display:none;margin-top:10px' type='button'>Remove logo</button>
+<div class='row' style='margin-top:6px'><div><label>Card colour</label><input type='color' data-k='cardColor'></div><div><label>Text colour</label><input type='color' data-k='textColor'></div></div>
+<label>Background image (1140 x 435)</label>
+<label class='drop' for='fBg' style='margin:0'><span class='thumb' id='bgThumb'>+</span><span><b id='bgT'>Click to change background</b><span class='muted'>Cropped to fit the card strip.</span></span></label>
+<input type='file' id='fBg' accept='image/*'>
+<button class='btn ghost sm' id='rmBg' style='display:none;margin-top:10px' type='button'>Remove background</button>
+<div class='divider'></div>
+<label>Join page palette</label><div class='presets' id='presets'></div>
+<div class='colors' style='margin-top:14px'><div><label style='margin-top:0'>Main</label><input type='color' data-k='primary'></div><div><label style='margin-top:0'>Second</label><input type='color' data-k='secondary'></div><div><label style='margin-top:0'>Button</label><input type='color' data-k='accent'></div></div>
+</div></details>
+<details class='sec glass' open><summary><span class='n'>03</span>Stamps</summary><div class='sb'>
+<label>Default stamp icon</label>
+<input id='q1' placeholder='Search icons ...'><div class='pick' id='pk1'></div>
+<label class='drop' for='fIcon' style='margin-top:12px'><span class='thumb'>↑</span><span><b>Upload your own icon</b><span class='muted'>Square images work best.</span></span></label><input type='file' id='fIcon' accept='image/*'>
+<label>Stamp background colour</label><input type='color' data-k='stampBg'>
+</div></details>
+<details class='sec glass' open><summary><span class='n'>04</span>Rewards</summary><div class='sb'>
+<p style='font-weight:700;margin:0 0 4px' id='ovr'></p>
+<div class='row'><div><label>Initial stamps</label><div class='step'><button type='button' data-st='initial' data-d='-1'>−</button><input type='number' data-k='initial' inputmode='numeric'><button type='button' data-st='initial' data-d='1'>+</button></div></div>
+<div><label>Stamps needed for a reward</label><div class='step'><button type='button' data-st='need' data-d='-1'>−</button><input type='number' data-k='need' inputmode='numeric'><button type='button' data-st='need' data-d='1'>+</button></div></div></div>
+<label>Reward</label><input data-k='reward' maxlength='60' placeholder='Free coffee'>
+<label>Final reward stamp</label><p class='hint' style='margin:0'>Shown on the last stamp instead of the default icon.</p>
+<input id='q2' placeholder='Search icons ...' style='margin-top:8px'><div class='pick' id='pk2'></div>
+<button class='btn ghost' type='button' disabled>+ Add reward milestone (coming soon)</button>
+<p class='hint'>Stamp N unlocks the reward, then the card can be filled again.</p>
+<div class='divider'></div>
+<div class='row'><div><label>Max stamps per day</label><div class='step'><button type='button' data-st='daily' data-d='-1'>−</button><input type='number' data-k='daily' inputmode='numeric'><button type='button' data-st='daily' data-d='1'>+</button></div></div>
+<div><label>Birthday reward valid (days)</label><div class='step'><button type='button' data-st='bday' data-d='-1'>−</button><input type='number' data-k='bday' inputmode='numeric'><button type='button' data-st='bday' data-d='1'>+</button></div></div></div>
+</div></details>
+<details class='sec glass' open><summary><span class='n'>05</span>Join page fields</summary><div class='sb'>
+<div class='tg locked'>First name and surname<em>Always on</em></div>
+<div class='tg' data-jf='child'>Show child name field<em id='jfChild'>Off</em></div>
+<div class='tg' data-jf='email'>Show email field<em id='jfEmail'>On</em></div>
+<div class='tg' data-jf='phone'>Show phone field<em id='jfPhone'>On</em></div>
+<div class='tg' data-jf='birthday'>Show birthday field<em id='jfBirthday'>Off</em></div>
+<div class='tg' data-jf='marketing'>Show marketing consent<em id='jfMarketing'>On</em></div>
+<p class='hint'>First name and surname are always required. Marketing and privacy consent start ticked.</p>
+</div></details>
+<details class='sec glass' open><summary><span class='n'>06</span>Advanced settings</summary><div class='sb'>
+<div class='tg off'>Enable card expiration<em>Soon</em></div><div class='tg off'>Enable expiration of stamps<em>Soon</em></div><div class='tg off'>Enable tier program<em>Soon</em></div><div class='tg off'>Enable referral program<em>Soon</em></div><div class='tg off'>Enable feedback and reviews<em>Soon</em></div>
+<label style='margin-top:16px'>External links (up to 3)</label><div id='links'></div><button class='btn ghost sm' type='button' id='addLink' style='margin-top:10px'>+ Add link</button>
+<label style='margin-top:16px'>Custom back fields (up to 4)</label><div id='backs'></div><button class='btn ghost sm' type='button' id='addBack' style='margin-top:10px'>+ Add field</button>
+<label style='margin-top:16px'>Terms of service</label><textarea data-k='terms' maxlength='3000' placeholder='Write your terms here. Customers see them under their card.'></textarea>
+<label>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
+</div></details>
+<details class='sec glass' id='secSec'><summary><span class='n'>07</span>Security</summary><div class='sb'>
+<div class='row'><div><label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div>
+<div><label>New PIN (4 digits)</label><input id='nPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div></div>
+<button class='btn ghost' type='button' onclick='changePin()'>Change admin PIN</button><div id='pMsg'></div>
+</div></details>
+</div>
+<div class='sticky'><div class='glass'><p class='eyebrow'>Live preview</p><h3 style='margin-bottom:12px'>Wallet card</h3>
+<div class='tabs' id='tabs'><button data-w='apple'>Apple</button><button data-w='google'>Google</button><button data-w='both'>Both</button></div>
+<div id='pvBox'></div>
+<label style='margin-top:16px'>Preview with <b id='pvN'>3</b> stamps</label><input type='range' id='pvR' min='0' max='10' value='3'>
+<p class='hint' id='pvHint'></p></div></div>
+</div>
+</div>
+</div>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const tok = new URLSearchParams(location.search).get('token');
+const pin = sessionStorage.getItem('companyPin');
+if(!pin && !tok) location.href='businesses.html';
+logoA.innerHTML = logo('Settings');
+let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
+const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],terms:'',support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true}};
+const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
+function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
+const PRE=[['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
+presets.innerHTML=PRE.map((p,i)=>`<button type='button' class='preset' data-i='${i}' aria-label='Palette ${i+1}' style='background:linear-gradient(135deg,${p[0]} 0 45%,${p[1]} 45% 70%,${p[2]} 70%)'></button>`).join('');
+presets.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.i];S.primary=p[0].toLowerCase();S.secondary=p[1].toLowerCase();S.accent=p[2].toLowerCase();S.cardColor=S.primary;sync();render()};
+function sync(){document.querySelectorAll('[data-k]').forEach(el=>{const v=S[el.dataset.k];if(v!==undefined&&document.activeElement!==el)el.value=v});syncJoin()}
+function syncJoin(){document.querySelectorAll('[data-jf]').forEach(el=>{const k=el.dataset.jf,on=!!S.join[k];el.classList.toggle('off',!on);document.getElementById('jf'+k.charAt(0).toUpperCase()+k.slice(1)).textContent=on?'On':'Off'})}
+function clampAll(){S.need=Math.min(50,Math.max(1,S.need|0));S.initial=Math.min(Math.max(0,S.need-1),Math.max(0,S.initial|0));S.daily=Math.min(20,Math.max(1,S.daily|0));S.bday=Math.min(365,Math.max(1,S.bday|0))}
+function clampSoft(){if(S.need<1)S.need=1;if(S.need>50)S.need=50;if(S.initial>=S.need)S.initial=S.need-1}
+document.querySelectorAll('[data-k]').forEach(el=>{
+  el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='number'?(parseInt(el.value,10)||0):el.value;if(el.type==='number'&&(k==='need'||k==='initial'))clampSoft();render()});
+  el.addEventListener('change',()=>{clampAll();sync();render()});
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b){const k=b.dataset.st;S[k]=(S[k]|0)+(+b.dataset.d);clampAll();sync();render();return}const j=e.target.closest('[data-jf]');if(j){const k=j.dataset.jf;S.join[k]=!S.join[k];syncJoin();queueSave()}});
+function picker(hostId,qId,key,allowNone){
+  const host=document.getElementById(hostId),q=document.getElementById(qId);
+  function draw(){const t=q.value.trim().toLowerCase();let h=allowNone?`<button type='button' data-v='' class='${!S[key]?'sel':''}' title='Default icon'>∅</button>`:'';
+    h+=PASS_ICONS.filter(i=>!t||i[1].indexOf(t)>-1).map(i=>`<button type='button' data-v='${i[0]}' class='${S[key]===i[0]?'sel':''}' title='${i[1]}'>${i[0]}</button>`).join('');
+    if(pdata(S[key]))h+=`<button type='button' class='sel' data-v='${S[key]}'><img src='${S[key]}' alt=''></button>`;
+    host.innerHTML=h}
+  q.oninput=draw;host.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;draw();render()};
+  return draw}
+const draw1=picker('pk1','q1','icon',false),draw2=picker('pk2','q2','finalIcon',true);
+function fit(file,w,h,cover,type,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');let cw,ch;if(cover){cw=w;ch=h}else{const k=Math.min(1,w/im.width,h/im.height);cw=Math.max(1,Math.round(im.width*k));ch=Math.max(1,Math.round(im.height*k))}c.width=cw;c.height=ch;const x=c.getContext('2d');if(cover){const k=Math.max(cw/im.width,ch/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh)}else x.drawImage(im,0,0,cw,ch);res(c.toDataURL(type,q))};im.onerror=()=>rej(new Error('read'));im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+fLogo.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let d=await fit(f,360,360,false,'image/png');if(d.length>280000)d=await fit(f,360,360,false,'image/webp',.85);if(d.length>290000)return status('That logo is too detailed','err');S.logo=d;render()}catch(x){status('We could not read that image','err')}};
+fBg.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.bg=await fit(f,1140,435,true,'image/jpeg',.82);render()}catch(x){status('We could not read that image','err')}};
+fIcon.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.icon=await fit(f,128,128,false,'image/png');draw1();render()}catch(x){}};
+rmLogo.onclick=()=>{S.logo=null;fLogo.value='';render()};rmBg.onclick=()=>{S.bg=null;fBg.value='';render()};
+function listUI(id,key,a,b,max,addBtn){
+  const box=document.getElementById(id);
+  function draw(){box.innerHTML=S[key].map((r,i)=>`<div class='lrow'><input data-i='${i}' data-f='0' placeholder='${a}' value='${esc(r[0])}' maxlength='40'><input data-i='${i}' data-f='1' placeholder='${b}' value='${esc(r[1])}' maxlength='200'><button type='button' data-x='${i}' aria-label='Remove'>×</button></div>`).join('');addBtn.style.display=S[key].length>=max?'none':'inline-flex'}
+  box.oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;S[key][+i][+e.target.dataset.f]=e.target.value;queueSave()};
+  box.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;S[key].splice(+x.dataset.x,1);draw();queueSave()};
+  addBtn.onclick=()=>{if(S[key].length<max){S[key].push(['','']);draw()}};
+  return draw}
+const drawLinks=listUI('links','links','Label','https://...',3,addLink),drawBacks=listUI('backs','back','Title','Text',4,addBack);
+function setWallet(w){S.wallet=w;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));render(false)}
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)setWallet(b.dataset.w)};
+pvR.oninput=()=>{S.pv=+pvR.value;render(false)};
+function render(save){
+  clampSoft();
+  const need=S.need,filled=Math.max(S.initial,Math.min(S.pv,need));
+  pvR.max=need;pvN.textContent=Math.min(S.pv,need);
+  ovr.textContent=`${need} stamp${need===1?'':'s'}, 1 reward`;
+  const join=bizId?`https://stay-here.saveaseat.workers.dev/customer.html?biz=${bizId}`:'';
+  const qr=join?`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`:null;
+  const o=p=>({platform:p,name:S.name,logo:S.logo,color:S.cardColor,text:S.textColor,bg:S.bg,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,need,filled,reward:S.reward||'Your reward',label:S.label||'Loyalty card',holder:'Sam',qr});
+  const ps=S.wallet==='both'?['apple','google']:[S.wallet];
+  pvBox.innerHTML=ps.map(p=>`<p class='wtag'>${p==='apple'?'Apple Wallet':'Google Wallet'}</p>${passHTML(o(p))}`).join('');
+  pvHint.textContent=`Detected on this device: ${detectWallet()==='both'?'computer (both shown)':detectWallet()==='apple'?'Apple device':'Android device'}. The preview approximates each wallet.`;
+  thumb.innerHTML='';if(S.logo){const i=new Image();i.src=S.logo;thumb.appendChild(i);dropT.textContent='Change logo';rmLogo.style.display='inline-flex'}else{thumb.textContent='+';dropT.textContent='Upload your logo';rmLogo.style.display='none'}
+  bgThumb.innerHTML='';if(S.bg){const i=new Image();i.src=S.bg;bgThumb.appendChild(i);rmBg.style.display='inline-flex'}else{bgThumb.textContent='+';rmBg.style.display='none'}
+  draw1();draw2();
+  if(save!==false)queueSave();
+}
+function queueSave(){if(!ready)return;status('Saving...');clearTimeout(timer);timer=setTimeout(doSave,900)}
+async function doSave(){
+  if(saving){again=true;return}
+  clampAll();
+  if(!S.reward.trim())return status('Add a reward name to save','err');
+  if(S.support&&!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(S.support.trim()))return status('Support email looks wrong','err');
+  const links=S.links.filter(l=>l[0].trim()&&l[1].trim());
+  if(links.some(l=>!/^https?:[/][/]/i.test(l[1].trim())))return status('Links must start with https://','err');
+  saving=true;
+  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,join_fields:S.join,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),terms:S.terms,support:S.support.trim()};
+  let msg=null;
+  if(tok){
+    const t=await sb.rpc('company_settings_token_save',{p_token:tok,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
+    if(t.error)msg=t.error.message;
+  }else{
+    const a=await sb.rpc('company_branding_save',{p_pin:pin,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent});
+    if(a.error)msg=a.error.message;
+    else{
+      const b=await sb.rpc('company_loyalty_save',{p_pin:pin,p_admin:adminPin,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
+      if(b.error)msg=b.error.message;else if(!b.data||b.data.ok===false)msg='Admin PIN expired. Reload and enter it again.';
+    }
+  }
+  saving=false;
+  if(msg)status(msg,'err');else status('Saved','ok');
+  if(again){again=false;queueSave()}
+}
+function drawDots(){dotsEl.innerHTML=[0,1,2,3].map(i=>`<span class='${i<buf.length?'f':''}'></span>`).join('')}
+function setGate(){
+  if(mode==='create'){gTitle.textContent=first?'Repeat your new PIN':'Create your admin PIN';gSub.textContent=first?'Type the same 4 digits again.':'Choose 4 digits. You will use it each time you open settings.'}
+  else{gTitle.textContent='Admin PIN';gSub.textContent='Enter your admin PIN. It opens by itself.'}
+  buf='';drawDots();
+}
+function press(k){gMsg.innerHTML='';if(k==='⌫'){buf=buf.slice(0,-1);drawDots();return}if(k==='✓'){return submit()}if(buf.length<4){buf+=k;drawDots();if(buf.length===4)submit()}}
+keys.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k2='${k}'>${k}</button>`).join('');
+keys.onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k2)};
+document.addEventListener('keydown',e=>{if(gate.style.display==='none'||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('✓')});
+forgot.onclick=async()=>{
+  forgot.disabled=true;
+  const {error}=await sb.rpc('company_request_admin_reset',{p_pin:pin});
+  if(error){forgot.disabled=false;return say(gMsg,false,error.message)}
+  forgot.style.display='none';say(gMsg,true,'Reset requested. We will let you know when it is approved.');
+};
+function showPanel(){gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks();ready=true}
+async function unlock(){
+  const mine=buf;
+  const {data,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});
+  if(error){say(gMsg,false,error.message);buf='';drawDots();return}
+  if(!data.ok){say(gMsg,false,'Wrong admin PIN');buf='';drawDots();return}
+  adminPin=mine;showPanel();
+}
+async function submit(){
+  if(buf.length<4){say(gMsg,false,'Use 4 digits');return}
+  if(mode==='enter')return unlock();
+  if(!first){first=buf;setGate();return}
+  if(first!==buf){first=null;setGate();say(gMsg,false,'The two PINs did not match. Try again.');return}
+  const {error}=await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:buf});
+  if(error){first=null;setGate();say(gMsg,false,error.message);return}
+  mode='enter';return unlock();
+}
+async function changePin(){
+  const n=nPin.value.trim();
+  const {data,error}=await sb.rpc('company_set_admin_pin',{p_pin:pin,p_new:n,p_current:cPin.value.trim()});
+  if(error)return say(pMsg,false,error.message);
+  if(!data||data.ok===false)return say(pMsg,false,'Current PIN is wrong');
+  adminPin=n;cPin.value='';nPin.value='';say(pMsg,true,'Admin PIN changed.');
+}
+function applyCard(d){
+  const c=d.card||{};
+  bizId=d.id||null;
+  S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
+  S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
+  S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
+  S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.terms=c.terms||'';S.support=c.support||'';
+  S.join={child:!!c.join_fields?.child,email:c.join_fields?.email!==false,phone:c.join_fields?.phone!==false,birthday:!!c.join_fields?.birthday,marketing:c.join_fields?.marketing!==false};
+  if(d.program){S.need=d.program.visits_required;S.reward=d.program.reward_name;S.bday=d.program.birthday_reward_days;S.daily=d.program.daily_visit_limit}
+  S.pv=Math.min(3,S.need);
+}
+(async()=>{
+  if(tok){
+    backBtn.href='owner.html';backBtn.textContent='Back to owner';secSec.style.display='none';
+    const t=await sb.rpc('company_settings_token_status',{p_token:tok});
+    if(t.error){document.body.innerHTML=`<div class='wrap'><h1>Link expired</h1><p class='muted'>${esc(t.error.message)}</p><a class='btn' href='owner.html'>Back to owner</a></div>`;return}
+    applyCard(t.data);showPanel();return;
+  }
+  const st0=await sb.rpc('company_settings_status',{p_pin:pin});
+  if(st0.error){location.href='businesses.html';return}
+  const r=await sb.rpc('company_card_get',{p_pin:pin});
+  if(r.error){location.href='businesses.html';return}
+  applyCard(r.data);
+  mode=st0.data.admin_pin_set?'enter':'create';
+  gate.style.display='block';setGate();
+  if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='inline-block'}}
+})();
+</script></body></html>
