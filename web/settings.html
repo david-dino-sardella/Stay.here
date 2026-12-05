@@ -86,14 +86,14 @@ textarea{min-height:90px;resize:vertical}
 <div class='tg' data-jf='phone'><span>Show phone field</span><span class='sw'></span></div>
 <div class='tg' data-jf='birthday'><span>Show birthday field</span><span class='sw'></span></div>
 <div class='tg' data-jf='marketing'><span>Show marketing consent</span><span class='sw'></span></div>
-<div class='tg fixed' data-jf='privacy'><span>Privacy consent <a class='plink' href='privacy.html' target='_blank' rel='noopener'>View policy</a></span><span class='sw'></span></div>
+<div class='tg fixed' data-jf='privacy'><span><a class='plink' href='legal.html?doc=privacy' target='_blank' rel='noopener'>Privacy</a> consent</span><span class='sw'></span></div>
 </div></details>
 <details class='sec glass'><summary><span class='n'>06</span>Advanced settings</summary><div class='sb'>
 <div class='tg off'><span>Enable card expiration</span><span class='sw'></span></div><div class='tg off'><span>Enable expiration of stamps</span><span class='sw'></span></div><div class='tg off'><span>Enable tier program</span><span class='sw'></span></div><div class='tg off'><span>Enable referral program</span><span class='sw'></span></div><div class='tg off'><span>Enable feedback and reviews</span><span class='sw'></span></div>
 <label style='margin-top:16px'>External links (up to 3)</label><div id='links'></div><button class='btn ghost sm' type='button' id='addLink' style='margin-top:10px'>+ Add link</button>
 <label style='margin-top:16px'>Custom back fields (up to 4)</label><div id='backs'></div><button class='btn ghost sm' type='button' id='addBack' style='margin-top:10px'>+ Add field</button>
-<label style='margin-top:16px'>Terms of service</label><textarea data-k='terms' maxlength='3000' placeholder='Write your terms here. Customers see them under their card.'></textarea>
-<label>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
+<label style='margin-top:16px'>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
+<p class='hint'>The Terms and Conditions and Privacy Policy are managed centrally and shown to every customer.</p>
 </div></details>
 <details class='sec glass' id='secSec'><summary><span class='n'>07</span>Security</summary><div class='sb'>
 <div class='row'><div><label>Current PIN</label><input id='cPin' type='password' inputmode='numeric' maxlength='4' autocomplete='off'></div>
@@ -116,7 +116,7 @@ const pin = sessionStorage.getItem('companyPin');
 if(!pin && !tok) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
 let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
-const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],terms:'',support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true,privacy:true}};
+const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true,privacy:true}};
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
 const PRE=[['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
@@ -182,7 +182,7 @@ async function doSave(){
   const links=S.links.filter(l=>l[0].trim()&&l[1].trim());
   if(links.some(l=>!/^https?:[/][/]/i.test(l[1].trim())))return status('Links must start with https://','err');
   saving=true;
-  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,join_fields:S.join,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),terms:S.terms,support:S.support.trim()};
+  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,join_fields:S.join,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),support:S.support.trim()};
   let msg=null;
   if(tok){
     const t=await sb.rpc('company_settings_token_save',{p_token:tok,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
@@ -245,7 +245,7 @@ function applyCard(d){
   S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
   S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
   S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
-  S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.terms=c.terms||'';S.support=c.support||'';
+  S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.support=c.support||'';
   S.join={child:!!c.join_fields?.child,email:c.join_fields?.email!==false,phone:c.join_fields?.phone!==false,birthday:!!c.join_fields?.birthday,marketing:c.join_fields?.marketing!==false,privacy:c.join_fields?.privacy!==false};
   if(d.program){S.need=d.program.visits_required;S.reward=d.program.reward_name;S.bday=d.program.birthday_reward_days;S.daily=d.program.daily_visit_limit}
   S.pv=Math.min(3,S.need);
