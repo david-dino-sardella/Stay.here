@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;900&display=swap');
-:root{--blue:#481DFF;--lime:#D4FF00;--night:#0E0725;--white:#fff;--muted:rgba(255,255,255,.75);--danger:#FF4D6D;--glass-b:rgba(255,255,255,.32);--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
+:root{--r-card:24px;--r-field:16px;--r-pill:999px;--tap:44px;--blue:#481DFF;--lime:#D4FF00;--night:#0E0725;--white:#fff;--muted:rgba(255,255,255,.75);--danger:#FF4D6D;--glass-b:rgba(255,255,255,.32);--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
 *{box-sizing:border-box}
 html{background:var(--blue);-webkit-text-size-adjust:100%}
 body{margin:0;font-family:'Geologica',system-ui,sans-serif;font-weight:400;background:radial-gradient(110% 60% at 50% -10%,#6a48ff,transparent 60%),var(--blue);background-attachment:fixed;color:var(--white);min-height:100vh;min-height:100dvh;overflow-x:hidden}
@@ -105,3 +104,13 @@ tbody tr:hover{background:rgba(255,255,255,.06)}
 @media (max-width:420px){.topbar .btn{padding:9px 14px;font-size:13px}.logo b{font-size:17px}.btn{padding:14px 18px;font-size:15px}.keys button{padding:14px}}
 @media (max-width:360px){.grid4{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Accessibility and polish */
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px;border-radius:6px}
+.btn:focus-visible,.keys button:focus-visible{outline-offset:4px;border-radius:var(--r-pill)}
+.keys button:focus-visible{border-radius:var(--r-field)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+.btn,.keys button{min-height:var(--tap)}
+.btn.sm{min-height:36px}
+a,.btn,button{-webkit-tap-highlight-color:transparent}
+::selection{background:var(--lime);color:var(--night)}

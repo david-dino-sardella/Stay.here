@@ -9,7 +9,6 @@ const cors = {
 };
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clientIp = (req: Request) =>
   (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
 const enc = new TextEncoder();
@@ -18,11 +17,6 @@ function b64u(buf: ArrayBuffer | Uint8Array) {
   let s = "";
   for (const x of u) s += String.fromCharCode(x);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function unb64u(s: string) {
-  const p = s.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(p + "=".repeat((4 - (p.length % 4)) % 4));
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 async function hmac(data: string) {
   const key = await crypto.subtle.importKey("raw", enc.encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
