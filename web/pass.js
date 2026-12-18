@@ -9,7 +9,7 @@ function detectWallet(){const u=navigator.userAgent||'';if(/android/i.test(u))re
 .pass .pstrip{position:relative;aspect-ratio:1140/435;background-size:cover;background-position:center;background-color:rgba(0,0,0,.14)}
 .pass .pgrid{position:absolute;inset:6% 4%;display:grid;gap:6px;container-type:size;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);place-items:center}
 .pass .pst{--sz:min(calc(100cqw / var(--cols) - 8px),calc(100cqh / var(--rows) - 8px));width:var(--sz);height:var(--sz);border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:calc(var(--sz) * .56);line-height:1;transition:background .25s ease,transform .3s cubic-bezier(.34,1.45,.5,1)}
-.pass .pst.on{background:var(--sb)}.pass .pst.off{background:rgba(255,255,255,.3)}.pass .pst.off>*{opacity:.4}.pass .pst.fin{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.pass .pst.on{background:var(--sb)}.pass .pst.off{background:color-mix(in srgb,var(--so,#fff) 30%,transparent)}.pass .pst.off>*{opacity:.4}.pass .pst.fin{box-shadow:0 0 0 2px var(--sr,#fff)}
 .pass .pst img{width:62%;height:62%;object-fit:contain}
 .pass .pf{display:flex;gap:16px;padding:12px 16px}.pass .pf div{flex:1;min-width:0}.pass .pf span{font-size:15px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pass .pbc{padding:6px 16px 18px;display:flex;justify-content:center}.pass .pbc div{position:relative;background:#fff;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;width:132px;height:132px}.pass .pbc img{width:100%;height:100%;display:block}
@@ -37,8 +37,8 @@ function passHTML(o){
   const need=Math.max(1,o.need|0),filled=Math.max(0,Math.min(o.filled|0,need));
   const per=need<=10?5:need<=21?7:10,rows=Math.ceil(need/per),cols=Math.min(per,need);
   const c=pcol(o.color,'#481dff'),t=pcol(o.text,'#ffffff'),sb=pcol(o.stampBg,'#c080ff');
-  let st='';for(let i=0;i<need;i++){const fin=i===need-1,ic=fin&&o.finalIcon?o.finalIcon:o.icon;st+=`<div class='pst ${i<filled?'on':'off'}${fin?' fin':''}'>${pico(ic)}</div>`}
-  const strip=`<div class='pstrip'${pdata(o.bg)?` style='background-image:url(${o.bg})'`:''}><div class='pgrid' style='--rows:${rows};--cols:${cols};--sb:${sb}'>${st}</div></div>`;
+  let st='';for(let i=0;i<need;i++){const fin=i===need-1,ic=fin&&o.finalIcon?o.finalIcon:o.icon;st+=`<div class='pst ${i<filled?'on':'off'}${fin?' fin':''}${o.fresh&&i===filled-1?' new':''}'>${pico(ic)}</div>`}
+  const strip=`<div class='pstrip'${pdata(o.bg)?` style='background-image:url(${o.bg})'`:''}><div class='pgrid' style='--rows:${rows};--cols:${cols};--sb:${sb};--so:${pcol(o.stampOff,'#ffffff')};--sr:${pcol(o.stampRing,'#ffffff')}'>${st}</div></div>`;
   const logo=pdata(o.logo)||(o.logo&&/^https?:/.test(o.logo)&&!/[^A-Za-z0-9+/=:;,.?&%_~#-]/.test(o.logo))?`<img src='${o.logo}' alt=''>`:pe((o.name||'?').trim().charAt(0).toUpperCase());
   const qr=o.qr?`<img src='${o.qr}' alt='QR code'>`:`<div class='qrph'></div>`;
   const digits=String(o.code||'').replace(/\D/g,''),half=Math.ceil(digits.length/2);

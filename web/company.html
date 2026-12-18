@@ -4,7 +4,7 @@
 <title>Company</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
 <style>
 .bellWrap{position:relative}
 .bellBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--glass-b);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,60,.55));color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0;transition:transform .25s var(--pop),border-color .2s ease}
@@ -156,6 +156,7 @@ async function redeem(){
   const {data,error}=await sb.rpc('company_redeem',{p_pin:pin,p_card_code:cardCode.value.trim()});
   if(error)return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
+  MOTION.tear(result,data.reward_name);
   redeemBtn.style.display='none';load();
 }
 bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };

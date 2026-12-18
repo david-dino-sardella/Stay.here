@@ -4,7 +4,7 @@
 <title>Legal</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
 <style>
 .tabs2{display:flex;gap:6px;background:rgba(255,255,255,.12);border-radius:99px;padding:4px;margin:0 0 18px;max-width:360px}
 .tabs2 button{flex:1;border:0;border-radius:99px;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:10px;cursor:pointer;transition:background .25s}
@@ -70,14 +70,13 @@ async function show(){
 tabs.onclick = e => { const b = e.target.closest('button'); if(!b) return; cur = b.dataset.d; history.replaceState(null,'','legal.html?doc='+cur+(editor?'&edit=1':'')); show(); };
 document.addEventListener('click', async e => {
   if(e.target.id !== 'saveDoc') return;
-  const btn = e.target; btn.disabled = true;
+  const btn = e.target; const end = MOTION.saving(btn);
   const body = document.getElementById('body').value;
   const r = await sb.rpc('owner_legal_save',{p_code:code,p_key:cur,p_body:body});
-  btn.disabled = false;
+  await end(!r.error);
   if(r.error){ const m = document.createElement('div'); m.className='banner err'; m.textContent = r.error.message; document.body.appendChild(m); setTimeout(()=>m.remove(),4000); return; }
   docs[cur] = {body, updated_at:new Date().toISOString()};
-  btn.textContent = 'Saved';
-  setTimeout(()=>{ btn.textContent = 'Save'; show(); }, 900);
+  show();
 });
 (async () => {
   if(qs.get('edit') === '1' && code){

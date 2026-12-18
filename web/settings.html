@@ -4,7 +4,7 @@
 <title>Settings</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script><script src='pass.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script><script src='pass.js'></script>
 <style>
 details.sec{padding:0}details.sec>summary{list-style:none;cursor:pointer;padding:16px 22px;display:flex;align-items:center;gap:12px;font-weight:900;text-transform:uppercase;letter-spacing:-.03em;font-size:17px}
 details.sec>summary::-webkit-details-marker{display:none}
@@ -62,7 +62,8 @@ textarea{min-height:90px;resize:vertical}
 <label>Default stamp icon</label>
 <input id='q1' placeholder='Search icons ...'><div class='pick' id='pk1'></div>
 <label class='drop' for='fIcon' style='margin-top:12px'><span class='thumb'>↑</span><span><b>Upload your own icon</b><span class='muted'>Square images work best.</span></span></label><input type='file' id='fIcon' accept='image/*'>
-<label>Stamp background colour</label><input type='color' data-k='stampBg'>
+<label>Circle colours</label>
+<div class='colors'><div><label style='margin-top:0'>Collected</label><input type='color' data-k='stampBg' aria-label='Collected circle colour'></div><div><label style='margin-top:0'>Empty</label><input type='color' data-k='stampOff' aria-label='Empty circle colour'></div><div><label style='margin-top:0'>Reward ring</label><input type='color' data-k='stampRing' aria-label='Reward ring colour'></div></div>
 </div></details>
 <details class='sec glass' open><summary><span class='n'>04</span>Rewards</summary><div class='sb'>
 <p style='font-weight:700;margin:0 0 4px' id='ovr'></p>
@@ -116,7 +117,7 @@ const pin = sessionStorage.getItem('companyPin');
 if(!pin && !tok) location.href='businesses.html';
 logoA.innerHTML = logo('Settings');
 let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
-const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true,privacy:true}};
+const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',stampOff:'#ffffff',stampRing:'#ffffff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true,privacy:true}};
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
 const PRE=[['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
@@ -164,7 +165,7 @@ function render(save){
   ovr.textContent=`${need} stamp${need===1?'':'s'}, 1 reward`;
   const join=bizId?`https://stay-here.saveaseat.workers.dev/customer.html?biz=${bizId}`:'';
   const qr=join?`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`:null;
-  const o=p=>({platform:p,name:S.name,logo:S.logo,color:S.cardColor,text:S.textColor,bg:S.bg,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,need,filled,reward:S.reward||'Your reward',label:S.label||'Loyalty card',holder:'Sam',qr});
+  const o=p=>({platform:p,name:S.name,logo:S.logo,color:S.cardColor,text:S.textColor,bg:S.bg,stampBg:S.stampBg,stampOff:S.stampOff,stampRing:S.stampRing,icon:S.icon,finalIcon:S.finalIcon,need,filled,reward:S.reward||'Your reward',label:S.label||'Loyalty card',holder:'Sam',qr});
   const ps=S.wallet==='both'?['apple','google']:[S.wallet];
   pvBox.innerHTML=ps.map(p=>`<p class='wtag'>${p==='apple'?'Apple Wallet':'Google Wallet'}</p>${passHTML(o(p))}`).join('');
   pvHint.textContent=`Detected on this device: ${detectWallet()==='both'?'computer (both shown)':detectWallet()==='apple'?'Apple device':'Android device'}. The preview approximates each wallet.`;
@@ -182,7 +183,7 @@ async function doSave(){
   const links=S.links.filter(l=>l[0].trim()&&l[1].trim());
   if(links.some(l=>!/^https?:[/][/]/i.test(l[1].trim())))return status('Links must start with https://','err');
   saving=true;
-  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,join_fields:S.join,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),support:S.support.trim()};
+  const cfg={label:S.label,type:S.type,lang:S.lang,cardColor:S.cardColor,textColor:S.textColor,stampBg:S.stampBg,stampOff:S.stampOff,stampRing:S.stampRing,icon:S.icon,finalIcon:S.finalIcon,initial_stamps:S.initial,join_fields:S.join,links:links.map(l=>[l[0].trim(),l[1].trim()]),back:S.back.filter(r=>r[0].trim()&&r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),support:S.support.trim()};
   let msg=null;
   if(tok){
     const t=await sb.rpc('company_settings_token_save',{p_token:tok,p_logo:S.logo,p_primary:S.primary,p_secondary:S.secondary,p_accent:S.accent,p_visits:S.need,p_reward:S.reward.trim(),p_bday:S.bday,p_daily:S.daily,p_config:cfg,p_bg:S.bg});
@@ -244,7 +245,7 @@ function applyCard(d){
   bizId=d.id||null;
   S.name=d.name;bizSub.textContent='Design the '+d.name+' loyalty card and join page. Everything saves by itself.';
   S.logo=d.logo_url||null;S.bg=d.card_bg||null;S.primary=d.primary_color;S.secondary=d.secondary_color;S.accent=d.accent_color;
-  S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
+  S.cardColor=c.cardColor||d.primary_color;S.textColor=c.textColor||'#ffffff';S.stampBg=c.stampBg||'#c080ff';S.stampOff=c.stampOff||'#ffffff';S.stampRing=c.stampRing||'#ffffff';S.icon=c.icon||'⭐';S.finalIcon=c.finalIcon===undefined?'🎁':c.finalIcon;
   S.label=c.label||'Card #1';S.lang=c.lang||'en';S.type=c.type||'stamp';S.initial=c.initial_stamps||0;S.links=c.links||[];S.back=c.back||[];S.support=c.support||'';
   S.join={child:!!c.join_fields?.child,email:c.join_fields?.email!==false,phone:c.join_fields?.phone!==false,birthday:!!c.join_fields?.birthday,marketing:c.join_fields?.marketing!==false,privacy:c.join_fields?.privacy!==false};
   if(d.program){S.need=d.program.visits_required;S.reward=d.program.reward_name;S.bday=d.program.birthday_reward_days;S.daily=d.program.daily_visit_limit}

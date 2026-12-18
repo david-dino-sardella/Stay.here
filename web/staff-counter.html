@@ -4,7 +4,7 @@
 <title>Counter</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
 </head>
 <body><div class='wrap'>
 <div id='top'></div>
@@ -28,8 +28,11 @@ const code = () => cardCode.value.trim();
 let seq = 0, busy = false;
 const lock = (on, btns) => { busy = on; btns.forEach(b => b.disabled = on); };
 const msg = (ok,t) => result.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
-function showInfo(data){
-  info.innerHTML = `<h2 style='margin-top:14px'>${esc(data.child_name)}</h2><div class='muted'>${data.stamps} of ${data.visits_required} visits</div>`;
+let card = {};
+sb.rpc('customer_business_info',{p_business_id:bizId}).then(r=>{ if(r.data) card = r.data.card || {}; });
+function showInfo(data, fresh){
+  const need = data.visits_required, filled = data.stamps>0 && data.stamps%need===0 ? need : data.stamps%need;
+  info.innerHTML = `<h2 style='margin-top:14px'>${esc(data.child_name)}</h2><div class='muted'>${data.stamps} of ${data.visits_required} visits</div>` + MOTION.stamps(card, need, filled, fresh);
   redeemBtn.style.display = data.reward_ready ? 'block' : 'none';
 }
 async function check(){
@@ -50,7 +53,7 @@ async function addVisit(){
   lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
-  showInfo(data);
+  showInfo(data, true);
 }
 async function redeem(){
   if(busy) return;
@@ -59,6 +62,7 @@ async function redeem(){
   lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
+  MOTION.tear(result, data.reward_name);
   redeemBtn.style.display='none';
 }
 </script></body></html>

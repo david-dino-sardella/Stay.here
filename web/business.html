@@ -4,7 +4,7 @@
 <title>Business</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
 <style>
 .hero2{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
 .hero2 .lg{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:30px;overflow:hidden;flex:none}
@@ -91,6 +91,7 @@ function render(){
     <div class='glass'><div class='muted'>Est. visit value</div><div class='big'>${eur(pd.total*VISIT_VALUE)}</div><div class='muted'>placeholder ${eur(VISIT_VALUE)} per visit</div></div>
   </div>
   <div class='glass'><h2>Visits</h2><p class='muted' style='margin:0 0 8px'>${esc(pd.label)}</p>${chart(pd.rows.map(r=>({l:r.l,v:r.v})),'l','v')}</div>`;
+  document.querySelectorAll('#an .big').forEach((el,i)=>MOTION.roll(el,'kpi'+i));
 }
 function draw(){
   const planLine = D.plan ? `${cap(D.plan)} (${D.billing||'monthly'})` : 'No plan';
@@ -150,15 +151,15 @@ document.addEventListener('click', async e => {
   if(t.dataset.p){ period = t.dataset.p; render(); return; }
   if(t.dataset.edit){ const r = await sb.rpc('owner_card_info',{p_code:code,p_card_id:t.dataset.edit}); if(r.error) return say(false,r.error.message); editForm(r.data); return; }
   if(t.id==='cancelMember'){ document.getElementById('editBox').innerHTML=''; return; }
-  if(t.id==='saveMember'){ const v = parseInt(fVisits.value,10); if(isNaN(v)) return say(false,'Visits must be a number.'); const r = await sb.rpc('owner_edit_member',{p_code:code,p_card_id:t.dataset.card,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMkt.checked,p_visits:v}); if(r.error) return say(false,r.error.message); await load(); say(true,'Member updated.'); return; }
+  if(t.id==='saveMember'){ const v = parseInt(fVisits.value,10); if(isNaN(v)) return say(false,'Visits must be a number.'); const end = MOTION.saving(t); const r = await sb.rpc('owner_edit_member',{p_code:code,p_card_id:t.dataset.card,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMkt.checked,p_visits:v}); await end(!r.error); if(r.error) return say(false,r.error.message); await load(); say(true,'Member updated.'); return; }
   if(t.id==='exportBtn'){ window.print(); return; }
   if(t.id==='openSet'){ const r = await sb.rpc('owner_open_settings',{p_code:code,p_id:bid}); if(r.error) return say(false,r.error.message); location.href = 'settings.html?token=' + r.data.token; return; }
   if(t.id==='sendMsg'){ const r = await sb.rpc('owner_send_notice',{p_code:code,p_business_id:bid,p_title:mTitle.value,p_body:mBody.value}); if(r.error) return say(false,r.error.message); mTitle.value=''; mBody.value=''; say(true,'Message sent to '+D.name+'.'); return; }
-  if(t.id==='saveName'){ const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:eName.value,p_status:D.status}); if(r.error) return say(false,r.error.message); await load(); say(true,'Name saved.'); return; }
+  if(t.id==='saveName'){ const end = MOTION.saving(t); const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:eName.value,p_status:D.status}); await end(!r.error); if(r.error) return say(false,r.error.message); await load(); say(true,'Name saved.'); return; }
   if(t.id==='dgBtn'){ const r = await sb.rpc('owner_downgrade_business',{p_code:code,p_id:bid,p_when:dgWhen.value}); if(r.error) return say(false,r.error.message); await load(); say(true, dgWhen.value==='now' ? 'Downgraded to Essential.' : 'Downgrade scheduled.'); return; }
   if(t.id==='arBtn'){ const next = D.status==='active' ? 'archived' : 'active'; const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:D.name,p_status:next}); if(r.error) return say(false,r.error.message); await load(); say(true, next==='archived' ? 'Business archived.' : 'Business restored.'); return; }
   if(t.id==='delBtn'){ if(delName.value.trim() !== D.name) return say(false,'Type the exact business name to confirm.'); const r = await sb.rpc('owner_delete_business',{p_code:code,p_id:bid,p_mode:'permanent'}); if(r.error) return say(false,r.error.message); location.href = 'owner.html'; return; }
-  if(t.dataset.setpin){ const inp = document.querySelector(`input[data-sid='${t.dataset.setpin}']`); const r = await sb.rpc('owner_set_staff_pin',{p_code:code,p_staff_id:t.dataset.setpin,p_pin:inp.value.trim()}); if(r.error) return say(false,r.error.message); inp.value=''; say(true,'Staff PIN updated.'); return; }
+  if(t.dataset.setpin){ const inp = document.querySelector(`input[data-sid='${t.dataset.setpin}']`); const end = MOTION.saving(t); const r = await sb.rpc('owner_set_staff_pin',{p_code:code,p_staff_id:t.dataset.setpin,p_pin:inp.value.trim()}); await end(!r.error); if(r.error) return say(false,r.error.message); inp.value=''; say(true,'Staff PIN updated.'); return; }
 });
 load();
 </script></body></html>

@@ -4,7 +4,7 @@
 <title>Control center</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
 .kpis .glass{margin:0}
@@ -203,13 +203,17 @@ document.addEventListener('click', async e => {
     const p = t.dataset.savePlan, g = f => document.querySelector(`input[data-p='${p}'][data-f='${f}']`).value;
     const m = cents(g('monthly')), a = cents(g('annual'));
     if(isNaN(m)||isNaN(a)) return say(false,'Enter valid prices.');
+    const end = MOTION.saving(t);
     const r = await sb.rpc('owner_plan_save',{p_code:code,p_plan:p,p_name:g('name'),p_monthly_cents:m,p_annual_cents:a});
+    await end(!r.error);
     if(r.error) return say(false,r.error.message);
     await load(); say(true,'Plan saved. Customers see the new prices on their plans page.'); return;
   }
   if(t.id==='saveDefaults'){
     const v = dVisits.value.trim();
+    const end = MOTION.saving(t);
     const r = await sb.rpc('owner_defaults_save',{p_code:code,p_visits:v===''?null:parseInt(v,10),p_reward:dReward.value,p_welcome_enabled:dWelcome.checked,p_title:dTitle.value,p_body:dBody.value});
+    await end(!r.error);
     if(r.error) return say(false,r.error.message);
     await load(); say(true,'Defaults saved.'); return;
   }
