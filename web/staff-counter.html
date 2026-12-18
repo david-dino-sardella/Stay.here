@@ -11,11 +11,11 @@
 <h1>Counter</h1>
 <div class='glass'>
 <label>Card code</label>
-<input id='cardCode' placeholder='6 digits' inputmode='numeric' maxlength='6' style='font-size:28px;text-align:center;letter-spacing:6px' oninput='check()'>
+<input id='cardCode' aria-label='Card code' autocomplete='off' placeholder='6 digits' inputmode='numeric' maxlength='6' style='font-size:28px;text-align:center;letter-spacing:6px' oninput='check()'>
 <div id='info'></div>
-<button class='btn' onclick='addVisit()'>Add visit</button>
+<button class='btn' id='visitBtn' onclick='addVisit()'>Add visit</button>
 <button class='btn ghost' id='redeemBtn' onclick='redeem()' style='display:none'>Redeem reward</button>
-<div id='result'></div>
+<div id='result' aria-live='polite'></div>
 </div>
 <button class='btn ghost' onclick="sessionStorage.clear();location.href='staff.html'">Sign out</button>
 </div>
@@ -23,28 +23,40 @@
 document.getElementById('top').innerHTML = logo('Staff');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const bizId = sessionStorage.getItem('staffBiz'), staffId = sessionStorage.getItem('staffId');
-if(!bizId||!staffId) location.href='staff.html';
+if(!bizId||!staffId){ location.replace('staff.html'); throw new Error('not signed in'); }
 const code = () => cardCode.value.trim();
+let seq = 0, busy = false;
+const lock = (on, btns) => { busy = on; btns.forEach(b => b.disabled = on); };
 const msg = (ok,t) => result.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 function showInfo(data){
   info.innerHTML = `<h2 style='margin-top:14px'>${esc(data.child_name)}</h2><div class='muted'>${data.stamps} of ${data.visits_required} visits</div>`;
   redeemBtn.style.display = data.reward_ready ? 'block' : 'none';
 }
 async function check(){
+  cardCode.value = cardCode.value.replace(/\D/g,'');
   result.innerHTML=''; redeemBtn.style.display='none'; info.innerHTML='';
+  const my = ++seq;
   if(code().length!==6) return;
   const {data} = await sb.rpc('customer_lookup',{p_card_code:code()});
+  if(my !== seq) return; // a newer lookup is running
   if(!data){msg(false,"We don't recognise this code");return}
   showInfo(data);
 }
 async function addVisit(){
+  if(busy) return;
+  if(!/^[0-9]{6}$/.test(code())) return msg(false,'Enter the 6 digit card code first');
+  lock(true,[visitBtn,redeemBtn]);
   const {data,error} = await sb.rpc('staff_add_visit',{card_code:code(),staff_id:staffId,business_id:bizId});
+  lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
   showInfo(data);
 }
 async function redeem(){
+  if(busy) return;
+  lock(true,[visitBtn,redeemBtn]);
   const {data,error} = await sb.rpc('staff_redeem_reward',{card_code:code(),staff_id:staffId,business_id:bizId});
+  lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
   redeemBtn.style.display='none';
