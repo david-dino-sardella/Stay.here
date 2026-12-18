@@ -49,3 +49,26 @@ document.addEventListener('click', e => {
   function start(){ scan(); new MutationObserver(() => scan()).observe(document.body, {childList:true, subtree:true, characterData:true}); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* One search for everything: every word typed must be found somewhere in the record. */
+function stayMatch(record, query){
+  const plain=v=>String(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const q=plain(query).trim(); if(!q) return true;
+  const text=[], digits=[], numbers=[];
+  (function add(v,k){
+    if(v===null||v===undefined||/(^id$|_id$|pin|token)/i.test(k)) return;
+    if(typeof v==='object') return Object.entries(v).forEach(([key,x])=>add(x,key));
+    if(typeof v==='boolean') return text.push(/marketing/i.test(k)?(v?'marketing:yes':'marketing:no'):'');
+    if(typeof v==='number') return numbers.push(String(v));
+    text.push(plain(v));
+    if(/_at$|date|birth|joined|created/i.test(k)){const d=new Date(v); if(!isNaN(d)) text.push(plain(d.toLocaleDateString()+' '+d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})));return}
+    const n=String(v).replace(/\D/g,''); if(n&&/phone|code/i.test(k)) digits.push(n);
+  })(record,'');
+  const hay=text.join(' \n ');
+  const hasDigits=n=>digits.some(d=>d.includes(n)||(n[0]==='0'&&n.length>5&&d.includes(n.replace(/^0+/,''))));
+  if(/^[\d\s+()./-]+$/.test(q)){const n=q.replace(/\D/g,''); if(n&&(hasDigits(n)||numbers.includes(n))) return true}
+  return q.split(/\s+/).every(t=>hay.includes(t)||numbers.includes(t)||(/^\+?\d{3,}$/.test(t)&&hasDigits(t.replace(/\D/g,''))));
+}
+
+/* flat keys, card hover and page shade */
+(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='theme.css';document.head.appendChild(l)})();

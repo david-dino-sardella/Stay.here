@@ -4,12 +4,12 @@
 <title>Join</title>
 <link rel='preconnect' href='https://fonts.googleapis.com'><link href='https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700;900&display=swap' rel='stylesheet'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='motion.js'></script><script src='pass.js'></script><script src='validate.js'></script>
+<script src='config.js'></script><script src='motion.js'></script><script src='pass.js'></script><script src='validate.js'></script><script src='errors.js'></script>
 <style>
 :root{--p:#481DFF;--s:#ff8a1f;--a:#D4FF00;--on-a:#0E0725;--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
 *{box-sizing:border-box}
 html{background:var(--p)}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--p),#fff 24%),transparent 60%),linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(26px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(26px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
 main{width:100%;max-width:440px;display:flex;flex-direction:column}
 #view{flex:1}
 .head{text-align:center;padding:10px 0 22px;animation:rise .7s var(--ease) both}
@@ -70,7 +70,7 @@ const E=s=>{const d=document.createElement('div');d.textContent=s==null?'':s;ret
 let info=null,cur=null,tab=detectWallet()==='both'?'apple':detectWallet();
 function lum(h){const n=parseInt(h.slice(1),16);return (.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
 function theme(d){const r=document.documentElement.style;r.setProperty('--p',d.primary_color);r.setProperty('--s',d.secondary_color);r.setProperty('--a',d.accent_color);r.setProperty('--on-a',lum(d.accent_color)>.55?'#0E0725':'#ffffff');$('meta[name=theme-color]').content=d.primary_color;document.title=d.name}
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function toast(t){stayToast(t,'ok')}
 function head(sub){$('#head').innerHTML=`<div class='mark' id='mark'></div><h1>${E(info.name)}</h1><p class='sub'>${E(sub)}</p>`;if(info.logo_url){const i=new Image();i.alt='';i.src=info.logo_url;$('#mark').appendChild(i)}else{$('#mark').textContent=(info.name||'?').trim().charAt(0).toUpperCase()}}
 function fail(t,m){$('#head').innerHTML='';$('#view').innerHTML=`<div class='panel'><h1 style='font-size:24px'>${E(t)}</h1><p class='sub'>${E(m)}</p></div>`}
 function jf(){const f=info.join_fields||{};return {child:!!f.child,email:f.email!==false,phone:f.phone!==false,birthday:!!f.birthday,marketing:f.marketing!==false}}

@@ -4,7 +4,7 @@
 <title>Settings</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script><script src='pass.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='pinpad.js'></script><script src='motion.js'></script><script src='pass.js'></script>
 <style>
 details.sec{padding:0}details.sec>summary{list-style:none;cursor:pointer;padding:16px 22px;display:flex;align-items:center;gap:12px;font-weight:900;text-transform:uppercase;letter-spacing:-.03em;font-size:17px}
 details.sec>summary::-webkit-details-marker{display:none}
@@ -23,6 +23,11 @@ input[type=range]{padding:0;height:6px;accent-color:#d4ff00}
 select{appearance:none;-webkit-appearance:none}
 textarea{min-height:90px;resize:vertical}
 .flink{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:16px}
+.tg.fixed>span:first-child::after,.tg.soon>span:first-child::after{content:'Always on';margin-left:8px;padding:2px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.28);font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+.tg.soon>span:first-child::after{content:'Coming soon'}
+.tg.soon>span:first-child{opacity:.7}
+.tg.fixed.peek .sw{background:rgba(255,255,255,.18)}.tg.fixed.peek .sw::after{transform:translateX(0)}
+.tg.soon.peek .sw{background:var(--lime)}.tg.soon.peek .sw::after{transform:translateX(14px)}
 </style>
 </head>
 <body>
@@ -90,7 +95,7 @@ textarea{min-height:90px;resize:vertical}
 <div class='tg fixed' data-jf='privacy'><span><a class='plink' href='legal.html?doc=privacy' target='_blank' rel='noopener'>Privacy</a> consent</span><span class='sw'></span></div>
 </div></details>
 <details class='sec glass'><summary><span class='n'>06</span>Advanced settings</summary><div class='sb'>
-<div class='tg off'><span>Enable card expiration</span><span class='sw'></span></div><div class='tg off'><span>Enable expiration of stamps</span><span class='sw'></span></div><div class='tg off'><span>Enable tier program</span><span class='sw'></span></div><div class='tg off'><span>Enable referral program</span><span class='sw'></span></div><div class='tg off'><span>Enable feedback and reviews</span><span class='sw'></span></div>
+<div class='tg off soon'><span>Enable card expiration</span><span class='sw'></span></div><div class='tg off soon'><span>Enable expiration of stamps</span><span class='sw'></span></div><div class='tg off soon'><span>Enable tier program</span><span class='sw'></span></div><div class='tg off soon'><span>Enable referral program</span><span class='sw'></span></div><div class='tg off soon'><span>Enable feedback and reviews</span><span class='sw'></span></div>
 <label style='margin-top:16px'>External links (up to 3)</label><div id='links'></div><button class='btn ghost sm' type='button' id='addLink' style='margin-top:10px'>+ Add link</button>
 <label style='margin-top:16px'>Custom back fields (up to 4)</label><div id='backs'></div><button class='btn ghost sm' type='button' id='addBack' style='margin-top:10px'>+ Add field</button>
 <label style='margin-top:16px'>Support email</label><input data-k='support' type='email' placeholder='support@yourbusiness.com'>
@@ -119,7 +124,7 @@ logoA.innerHTML = logo('Settings');
 let mode='enter', buf='', first=null, adminPin=null, ready=false, timer=null, saving=false, again=false, hideT=null, bizId=null;
 const S={name:'Your business',label:'Card #1',type:'stamp',lang:'en',logo:null,bg:null,primary:'#481dff',secondary:'#7a5cff',accent:'#d4ff00',cardColor:'#481dff',textColor:'#ffffff',stampBg:'#c080ff',stampOff:'#ffffff',stampRing:'#ffffff',icon:'⭐',finalIcon:'🎁',need:10,initial:0,reward:'',daily:1,bday:30,links:[],back:[],support:'',wallet:detectWallet(),pv:3,join:{child:false,email:true,phone:true,birthday:false,marketing:true,privacy:true}};
 const say = (el,ok,t) => el.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
-function status(t,kind){st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
+function status(t,kind){if(kind){st.className='ststat';return stayToast(t,kind)}st.textContent=t;st.className='ststat show'+(kind?' '+kind:'');clearTimeout(hideT);if(kind==='ok')hideT=setTimeout(()=>st.classList.remove('show'),2200)}
 const PRE=[['#481DFF','#7A5CFF','#D4FF00'],['#FF5A36','#FFB020','#FFF1D6'],['#0F5132','#2E9E6B','#F2E94E'],['#0B5FFF','#00C2D1','#FFD23F'],['#6B2FB3','#FF8A1F','#FFD23F'],['#111827','#6366F1','#F9FAFB']];
 presets.innerHTML=PRE.map((p,i)=>`<button type='button' class='preset' data-i='${i}' aria-label='Palette ${i+1}' style='background:linear-gradient(135deg,${p[0]} 0 45%,${p[1]} 45% 70%,${p[2]} 70%)'></button>`).join('');
 presets.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.i];S.primary=p[0].toLowerCase();S.secondary=p[1].toLowerCase();S.accent=p[2].toLowerCase();S.cardColor=S.primary;sync();render()};
@@ -132,11 +137,12 @@ document.querySelectorAll('[data-k]').forEach(el=>{
   el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='number'?(parseInt(el.value,10)||0):el.value;if(el.type==='number'&&(k==='need'||k==='initial'))clampSoft();render()});
   el.addEventListener('change',()=>{clampAll();sync();render()});
 });
-document.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b){const k=b.dataset.st;S[k]=(S[k]|0)+(+b.dataset.d);clampAll();sync();render();return}const m=e.target.closest('[data-mv]');if(m){S.daily=S.daily>1?1:Math.max(2,S.daily||2);clampAll();sync();render();return}const j=e.target.closest('[data-jf]');if(j){const k=j.dataset.jf;if(k==='name'||k==='privacy'){if(e.target.closest('a'))return;j.classList.add('off');setTimeout(()=>{j.classList.remove('off');j.classList.add('on')},220);return}S.join[k]=!S.join[k];syncJoin();queueSave()}});
+document.addEventListener('click',e=>{const l=e.target.closest('.tg.fixed,.tg.soon');if(l&&!e.target.closest('a')){l.classList.add('peek');clearTimeout(l._p);l._p=setTimeout(()=>l.classList.remove('peek'),380);return}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b){const k=b.dataset.st;S[k]=(S[k]|0)+(+b.dataset.d);clampAll();sync();render();return}const m=e.target.closest('[data-mv]');if(m){S.daily=S.daily>1?1:Math.max(2,S.daily||2);clampAll();sync();render();return}const j=e.target.closest('[data-jf]');if(j){const k=j.dataset.jf;if(k==='name'||k==='privacy')return;S.join[k]=!S.join[k];syncJoin();queueSave()}});
 function picker(hostId,qId,key,allowNone){
   const host=document.getElementById(hostId),q=document.getElementById(qId);
-  function draw(){const t=q.value.trim().toLowerCase();let h=allowNone?`<button type='button' data-v='' class='${!S[key]?'sel':''}' title='Default icon'>∅</button>`:'';
-    h+=PASS_ICONS.filter(i=>!t||i[1].indexOf(t)>-1).map(i=>`<button type='button' data-v='${i[0]}' class='${S[key]===i[0]?'sel':''}' title='${i[1]}'>${i[0]}</button>`).join('');
+  function draw(){const t=q.value;let h=allowNone?`<button type='button' data-v='' class='${!S[key]?'sel':''}' title='Default icon'>∅</button>`:'';
+    h+=PASS_ICONS.filter(i=>stayMatch({icon:i[0],words:i[1]},t)).map(i=>`<button type='button' data-v='${i[0]}' class='${S[key]===i[0]?'sel':''}' title='${i[1]}'>${i[0]}</button>`).join('');
     if(pdata(S[key]))h+=`<button type='button' class='sel' data-v='${S[key]}'><img src='${S[key]}' alt=''></button>`;
     host.innerHTML=h}
   q.oninput=draw;host.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;draw();render()};
@@ -265,6 +271,6 @@ function applyCard(d){
   applyCard(r.data);
   mode=st0.data.admin_pin_set?'enter':'create';
   gate.style.display='block';setGate();
-  if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='inline-block'}}
+  if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='block'}}
 })();
 </script></body></html>

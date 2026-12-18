@@ -27,8 +27,7 @@ input[type=checkbox]:focus-visible{outline:3px solid var(--a,var(--lime,#D4FF00)
 .mticket .t1{border-radius:16px 16px 0 0;border-bottom:3px dashed #0E0725}
 .mticket .t2{border-radius:0 0 16px 16px;transform-origin:left top;transition:transform .7s cubic-bezier(.5,-.4,.7,1),opacity .5s .25s}
 .mticket.torn .t2{transform:translateY(80px) rotate(14deg);opacity:0}
-.dots.mbad{animation:mshake .38s}.dots.mbad span{background:#FF4D6D!important;border-color:#FF4D6D!important}
-@keyframes mshake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.dots.mbad span{background:#FF4D6D!important;border-color:#FF4D6D!important}
 .dots.mok{align-items:center}.dots.mok svg{height:30px;width:40px;fill:none;stroke:var(--lime,#D4FF00);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:70;animation:mdraw .3s ease both}
 @keyframes mdraw{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
 .mspin{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:mspin .6s linear infinite}
@@ -55,7 +54,7 @@ function tear(host,title){
 }
 function pin(dots,ok){
   if(ok){dots.classList.add('mok');dots.innerHTML="<svg viewBox='0 0 60 44'><path d='M8 23l15 15L52 7'/></svg>";return new Promise(r=>setTimeout(r,still()?0:380))}
-  dots.classList.add('mbad');return new Promise(r=>setTimeout(()=>{dots.classList.remove('mbad');r()},still()?0:400));
+  dots.classList.add('mbad');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)dots.animate([0,-14,14,-14,14,0].map(x=>({transform:`translateX(${x}px)`})),400);return new Promise(r=>setTimeout(()=>{dots.classList.remove('mbad');r()},still()?0:400));
 }
 function saving(btn){
   const html=btn.innerHTML,w=btn.offsetWidth;btn.disabled=true;btn.style.minWidth=w+'px';btn.innerHTML="<span class='mspin' aria-label='Saving'></span>";

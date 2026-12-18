@@ -1,0 +1,23 @@
+/* Flat square PIN keys in blue and lime. Everything else uses styles.css. */
+html body .keys button{border-radius:22px!important;background:#5B38FF!important;border:1px solid var(--glass-b)!important;color:#fff!important;box-shadow:none!important}
+html body .keys button.hit,html body .keys button:active{background:#D4FF00!important;color:#0E0725!important;border-color:#D4FF00!important}
+html body .keys button.hit::after{border-radius:22px;border-color:#D4FF00}
+html body .keys button[data-k='✓'],html body .keys button[data-k2='✓']{background:#D4FF00!important;border-color:#D4FF00!important;color:#0E0725!important}
+html body .dots span{background:#1c0b72!important;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.3)}
+html body .dots span.f{background:#D4FF00!important;box-shadow:none}
+
+/* Cards react to the mouse. `translate` leaves the pages' entrance animation alone. */
+html body .glass{transition:translate .28s cubic-bezier(.34,1.45,.5,1),border-color .2s,box-shadow .28s}
+@media (hover:hover){
+html body .glass:hover{translate:0 -4px;border-color:rgba(212,255,0,.75);box-shadow:0 14px 30px rgba(14,7,37,.35)}
+html body details.sec>summary>*{transition:translate .25s cubic-bezier(.34,1.45,.5,1),scale .25s}
+html body details.sec>summary:hover>*:first-child{translate:4px 0}
+html body details.sec>summary:hover>*:last-child{scale:1.2}
+}
+@media (prefers-reduced-motion:reduce){html body .glass,html body details.sec>summary>*{transition:none}html body .glass:hover{translate:none}}
+
+/* A barely-there shade drifts slowly across the whole page. */
+html body::before{content:'';position:fixed;inset:-40vmax;z-index:-1;pointer-events:none;background:radial-gradient(circle 55vmax at 38% 42%,rgba(14,7,60,.26),transparent 70%),radial-gradient(circle 48vmax at 66% 64%,rgba(14,7,60,.2),transparent 70%);animation:shade 16s ease-in-out infinite alternate}
+@keyframes shade{0%{transform:translate(-14vmax,-10vmax)}50%{transform:translate(10vmax,4vmax) scale(1.08)}100%{transform:translate(-4vmax,14vmax)}}
+@media (prefers-reduced-motion:reduce){html body::before{animation:none}}
+@media print{html body::before{display:none}}

@@ -62,7 +62,7 @@
 </div>
 <div class='glass' id='secMembers'>
 <h2>Members</h2>
-<input id='q' placeholder='Search by name' oninput='renderMembers()'>
+<input id='q' type='search' autocomplete='off' aria-label='Search members' placeholder='Name, card code, visits...' oninput='renderMembers()'>
 <table><thead><tr><th>Parent</th><th>Child</th><th>Card code</th><th>Visits</th><th>Marketing</th></tr></thead><tbody id='rows'></tbody></table>
 </div>
 <div class='glass' id='secProgram'>
@@ -131,8 +131,8 @@ async function load(){
   renderMembers();
 }
 function renderMembers(){
-  const s=q.value.toLowerCase(), need=overview?.program?.visits_required||5;
-  rows.innerHTML=(overview?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s))
+  const need=overview?.program?.visits_required||5;
+  rows.innerHTML=(overview?.members||[]).filter(m=>stayMatch(m,q.value))
     .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}</td><td>${esc(m.card_code||'-')}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='5' class='muted'>No members yet</td></tr>`;
 }
 function showCard(d){

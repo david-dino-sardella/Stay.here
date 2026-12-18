@@ -27,9 +27,9 @@
 
   const OK_MS = 3500, ERR_MS = 5500, MAX = 3;
   const CSS = `
-  .banner.ok,.banner.err{display:none!important}
+  .banner.ok,.banner.err,.error{display:none!important}
   #stayToasts{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10000;width:min(420px,calc(100vw - 28px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
-  .stoast{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;padding:12px 15px 14px;border-radius:16px;font-size:14px;font-weight:600;line-height:1.35;color:#fff;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:rgba(20,16,46,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px rgba(0,0,0,.38);animation:stin .38s cubic-bezier(.34,1.45,.5,1) backwards}
+  .stoast{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;padding:13px 15px;border-radius:16px;font-size:14px;font-weight:600;line-height:1.35;color:#fff;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:rgba(20,16,46,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px rgba(0,0,0,.38);animation:stin .38s cubic-bezier(.34,1.45,.5,1) backwards}
   .stoast:active{cursor:grabbing}
   .stoast.err{background:#FF4D6D;border-color:rgba(255,255,255,.35)}
   .stoast.out{transition:transform .22s ease,opacity .22s ease;opacity:0}
@@ -38,8 +38,6 @@
   .stoast.err .sti{background:#fff;color:#FF4D6D}
   .stoast .sti svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
   .stoast .stt{flex:1;min-width:0;overflow-wrap:anywhere}
-  .stoast .stbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#D4FF00;transform-origin:left;transform:scaleX(1)}
-  .stoast.err .stbar{background:rgba(255,255,255,.6)}
   @keyframes stin{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
   `;
   const ICON_OK = "<svg viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>";
@@ -52,14 +50,11 @@
   }
   function arm(el, ms){
     clearTimeout(el._t);
-    const bar = el.querySelector('.stbar');
-    if(bar){ bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth; bar.style.transition = 'transform ' + ms + 'ms linear'; bar.style.transform = 'scaleX(0)'; }
+    if(el.dataset.stay) return; // a new PIN stays until swiped away
     el._t = setTimeout(() => dismiss(el, 'down'), ms);
   }
   function pause(el){
     clearTimeout(el._t);
-    const bar = el.querySelector('.stbar');
-    if(bar){ bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; }
   }
   function dismiss(el, dir){
     if(el._gone) return; el._gone = true; clearTimeout(el._t);
@@ -95,9 +90,9 @@
     if(dup){ arm(dup, ms); return; }
     const el = document.createElement('div');
     el.className = 'stoast ' + type;
-    el.dataset.t = text; el.dataset.k = type;
+    el.dataset.t = text; el.dataset.k = type; if(/PIN:\s*\d/.test(text)) el.dataset.stay = '1';
     el.setAttribute('role', type === 'err' ? 'alert' : 'status');
-    el.innerHTML = "<span class='sti'>" + (type === 'err' ? ICON_ERR : ICON_OK) + "</span><span class='stt'></span><i class='stbar'></i>";
+    el.innerHTML = "<span class='sti'>" + (type === 'err' ? ICON_ERR : ICON_OK) + "</span><span class='stt'></span>";
     el.querySelector('.stt').textContent = text;
     b.appendChild(el);
     while(b.children.length > MAX) b.firstElementChild.remove();
@@ -115,13 +110,13 @@
   let busy = false;
   function scan(){
     if(busy) return; busy = true;
-    document.querySelectorAll('.error,.toast').forEach(fix);
-    document.querySelectorAll('.banner.ok,.banner.err').forEach(el => {
+    document.querySelectorAll('.toast').forEach(fix);
+    document.querySelectorAll('.banner.ok,.banner.err,.error').forEach(el => {
       if(el.closest('#stayToasts')) return;
       fix(el);
       const t = (el.textContent || '').trim();
       if(!t) return;
-      show(t, el.classList.contains('err') ? 'err' : 'ok');
+      show(t, el.classList.contains('ok') ? 'ok' : 'err');
       el.textContent = '';
     });
     busy = false;

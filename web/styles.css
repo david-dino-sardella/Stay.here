@@ -1,7 +1,7 @@
 :root{--r-card:24px;--r-field:16px;--r-pill:999px;--tap:44px;--blue:#481DFF;--lime:#D4FF00;--night:#0E0725;--white:#fff;--muted:rgba(255,255,255,.75);--danger:#FF4D6D;--glass-b:rgba(255,255,255,.32);--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
 *{box-sizing:border-box}
 html{background:var(--blue);-webkit-text-size-adjust:100%}
-body{margin:0;font-family:'Geologica',system-ui,sans-serif;font-weight:400;background:radial-gradient(110% 60% at 50% -10%,#6a48ff,transparent 60%),var(--blue);background-attachment:fixed;color:var(--white);min-height:100vh;min-height:100dvh;overflow-x:hidden}
+body{margin:0;font-family:'Geologica',system-ui,sans-serif;font-weight:400;background:var(--blue);background-attachment:fixed;color:var(--white);min-height:100vh;min-height:100dvh;overflow-x:hidden}
 body.hero{background:var(--blue)}
 h1,h2,h3{font-weight:900;text-transform:uppercase;letter-spacing:-.05em;line-height:.98;margin:0 0 12px;text-wrap:balance;overflow-wrap:break-word}
 h1{font-size:clamp(28px,6.5vw,42px)}h2{font-size:clamp(18px,4.6vw,22px)}h3{font-size:16px}

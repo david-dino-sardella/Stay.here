@@ -4,7 +4,7 @@
 <title>Admin</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script><script src='validate.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='pinpad.js'></script><script src='motion.js'></script><script src='validate.js'></script>
 <style>
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;align-items:stretch}
@@ -128,7 +128,7 @@
 <div class='glass' style='margin-bottom:16px'>
 <h2>Members</h2>
 <div class='mtools'>
-<input id='q' class='search' placeholder='Search parent or child name'>
+<input id='q' class='search' type='search' autocomplete='off' aria-label='Search members' placeholder='Name, email, phone, card code...'>
 <select id='fFilter'><option value='all'>All members</option><option value='ready'>🎫 Reward ready</option><option value='close'>🎟️ Close to reward</option><option value='none'>No visit back</option></select>
 <select id='fSort'><option value='smart'>Smart order</option><option value='desc'>Most visited</option><option value='asc'>Least visited</option><option value='az'>A–Z child</option><option value='azp'>A–Z parent</option><option value='new'>Newest</option></select>
 <button class='btn ghost' id='clearFilters'>Clear</button>
@@ -165,7 +165,7 @@ let data=null,buf='',period='30',extra=null,staffRows=[],shown={},arcTab='notice
 const when=t=>t?new Date(t).toLocaleString():'';
 const isM=()=>window.innerWidth<700;
 function fdate(i,n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(n-1-i));return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-function toast(t,ok){const el=document.getElementById('toast');el.textContent=t;el.style.background=ok===false?'#FF4D6D':'#14102e';el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function toast(t,ok){stayToast(t,ok===false?'err':'ok')}
 function line(rows,key,color){const W=320,H=150,pl=26,pb=20,pt=12,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r[key])),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?5:10)),showV=n<=8;let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const xy=(r,i)=>({x:pl+i*bw+bw*.5,y:H-pb-(r[key]/mx)*(H-pt-pb)});const pts=rows.map((r,i)=>{const {x,y}=xy(r,i);return `<circle class='pt' data-i='${i}' cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='${n>20?2:3}' fill='${color}'/>${showV?`<text x='${x.toFixed(1)}' y='${(y-7).toFixed(1)}' text-anchor='middle' font-size='9'>${r[key]}</text>`:''}`}).join('');const path=rows.map((r,i)=>{const {x,y}=xy(r,i);return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`}).join(' ');const labels=rows.map((r,i)=>i%step===0?`<text x='${(pl+i*bw+bw*.5).toFixed(1)}' y='${H-5}' text-anchor='middle'>${esc(r.m)}</text>`:'').join('');const hits=rows.map((r,i)=>`<rect class='hit' x='${(pl+i*bw).toFixed(1)}' y='0' width='${bw.toFixed(1)}' height='${H-pb}' fill='transparent' data-i='${i}' data-v='${r[key]}' data-d='${esc(r.m)}'/>`).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}<path d='${path}' fill='none' stroke='${color}' stroke-width='2.5'/>${pts}${labels}${hits}</svg>`}
 function growth(rows){const W=420,H=190,pl=26,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.new)),bw=(W-pl-6)/n,step=Math.ceil(n/(isM()?6:8));let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+3}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}const bars=rows.map((r,i)=>{const h=(r.new/mx)*(H-pt-pb),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='3' fill='#c9f31d'><title>${esc(r.m)}: ${r.new}</title></rect>${i%step===0?`<text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.m)}</text>`:''}`}).join('');return `<svg class='chart' viewBox='0 0 ${W} ${H}'>${g}${bars}</svg>`}
 function hot(el,i){el.querySelectorAll('.pt').forEach(c=>c.classList.toggle('hot',c.dataset.i===String(i)))}
@@ -176,8 +176,7 @@ function need(){return (data&&data.program&&data.program.visits_required)||0}
 function closeIds(){return new Set((data?.close||[]).map(x=>x.id))}
 function state(m){const n=need();const close=closeIds().has(m.id);const ready=n>0&&m.visits>=n;return {close,ready}}
 function ordered(){
- const s=q.value.toLowerCase();
- let list=(data?.members||[]).filter(m=>((m.parent_name||'')+' '+(m.child_name||'')).toLowerCase().includes(s));
+ let list=(data?.members||[]).filter(m=>stayMatch(m,q.value));
  const f=fFilter.value;
  if(f==='ready')list=list.filter(m=>state(m).ready);
  if(f==='close')list=list.filter(m=>state(m).close);
