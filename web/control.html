@@ -59,7 +59,6 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let code = sessionStorage.getItem('ownerCode');
 if(!code) location.href='businesses.html';
 logoA.innerHTML = logo('Owner');
-plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
 const nice = s => (s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const eur = c => (c/100).toFixed(2);

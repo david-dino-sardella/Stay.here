@@ -45,6 +45,7 @@ input[type=file]{display:none}
 .slot.on{background:var(--lime);border:0;color:var(--night)}
 .code{font-size:34px;font-weight:900;letter-spacing:6px}
 .banner{border-radius:16px;padding:14px 16px;font-weight:600;margin-top:12px;animation:popin .5s var(--pop) both;overflow-wrap:anywhere}
+.note{border:1px solid var(--lime);background:rgba(212,255,0,.12);border-radius:16px;padding:12px 16px;font-weight:600;font-size:14px;margin:0 0 16px}
 .banner.ok{background:linear-gradient(160deg,#F3FF85,var(--lime) 55%,#B5E100);color:var(--night)}
 .banner.err{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 28px));margin:0;background:var(--danger);color:#fff;border-radius:18px;padding:14px 18px;font-weight:700;font-size:15px;line-height:1.35;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.38);pointer-events:none;animation:errin .4s var(--pop) both}
 table{width:100%;border-collapse:collapse}

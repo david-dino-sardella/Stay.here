@@ -32,6 +32,16 @@ input[type=checkbox]:focus-visible{outline:3px solid var(--a,var(--lime,#D4FF00)
 @keyframes mdraw{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
 .mspin{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:mspin .6s linear infinite}
 @keyframes mspin{to{transform:rotate(1turn)}}
+.mwin{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(14,7,37,.72);cursor:pointer;animation:mfade .25s ease both}
+.mwin-c{width:min(340px,100%);text-align:center;color:#fff;padding:30px 22px 20px;border-radius:28px;background:linear-gradient(160deg,#5b38ff,#1c0b72);border:2px solid var(--a,var(--lime,#D4FF00));box-shadow:0 30px 70px rgba(0,0,0,.45);animation:mwin .6s ${pop} both}
+.mwin-i{font-size:76px;line-height:1;animation:mwig 1s .5s ease-in-out 3}
+.mwin h2{margin:14px 0 8px;font-size:26px;text-transform:uppercase;line-height:1}
+.mwin p{margin:0 0 16px;font-weight:600;line-height:1.4}.mwin small{opacity:.65}
+.mwin.out{opacity:0;transition:opacity .3s}
+@keyframes mfade{from{opacity:0}}
+@keyframes mwin{from{opacity:0;transform:scale(.5) translateY(40px)}}
+@keyframes mwig{0%,100%{transform:none}20%{transform:rotate(-12deg) scale(1.12)}50%{transform:rotate(10deg) scale(1.12)}80%{transform:rotate(-5deg)}}
+@media (prefers-reduced-motion:reduce){.mwin,.mwin-c,.mwin-i{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.mslide::before,input[type=checkbox]::after,.mticket .t2{transition:none}.mst,.pass .pst,.dots,.mspin{animation:none!important}}`;
 document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
 
@@ -60,6 +70,16 @@ function saving(btn){
   const html=btn.innerHTML,w=btn.offsetWidth;btn.disabled=true;btn.style.minWidth=w+'px';btn.innerHTML="<span class='mspin' aria-label='Saving'></span>";
   return ok=>new Promise(res=>{const reset=()=>{btn.innerHTML=html;btn.disabled=false;btn.style.minWidth=''};if(!ok){reset();return res()}btn.textContent='Saved ✓';setTimeout(()=>{res();setTimeout(reset,500)},600)});
 }
+function celebrate(title,sub){
+  document.querySelectorAll('.mwin').forEach(x=>x.remove());
+  const o=document.createElement('div');o.className='mwin';o.setAttribute('role','status');
+  o.innerHTML=`<div class='mwin-c'><div class='mwin-i'>🎁</div><h2>${esc(title)}</h2><p>${esc(sub)}</p><small>Tap to close</small></div>`;
+  document.body.append(o);
+  [250,800,1400].forEach(t=>setTimeout(()=>{if(o.isConnected)burst(o.firstChild)},t));
+  const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),300)};
+  o.onclick=close;setTimeout(close,6000);
+  if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([40,60,40,60,120]);
+}
 const seen={};
 function roll(el,key){
   const to=Number(el.textContent),from=seen[key];if(!/^\d+$/.test(el.textContent.trim()))return;seen[key]=to;
@@ -78,5 +98,5 @@ function slide(){
 }
 const start=()=>{let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;slide()})}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});addEventListener('resize',slide);slide()};
 if(document.body)start();else addEventListener('DOMContentLoaded',start);
-window.MOTION={stamps,burst,tear,pin,saving,roll};
+window.MOTION={stamps,burst,celebrate,tear,pin,saving,roll};
 })();

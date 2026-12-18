@@ -4,7 +4,7 @@
 <title>Company</title>
 <link rel='stylesheet' href='styles.css'>
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
-<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script>
+<script src='config.js'></script><script src='ui.js'></script><script src='motion.js'></script><script src='missing.js'></script>
 <style>
 .bellWrap{position:relative}
 .bellBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--glass-b);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(14,7,60,.55));color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0;transition:transform .25s var(--pop),border-color .2s ease}
@@ -79,7 +79,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const pin = sessionStorage.getItem('companyPin');
 if(!pin) location.href='businesses.html';
 logoA.innerHTML = logo('Company');
-let overview=null, animating=false;
+let overview=null, animating=false, seq=0;
 const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
@@ -120,7 +120,7 @@ async function load(){
   if(error){document.body.innerHTML=`<div class='wrap'><h1>Session expired</h1><p class='muted'>${esc(error.message)}</p><a class='btn' href='businesses.html'>Sign in again</a></div>`;return}
   overview=data;
   bizName.textContent=data.business.name;
-  pendingBox.innerHTML = data.pending_request ? `<div class='banner ok' style='margin:0 0 16px'>Plan change requested: ${esc(cap(data.pending_request))}. Waiting for approval.</div>` : '';
+  pendingBox.innerHTML = data.pending_request ? `<div class='note'>Plan change requested: ${esc(cap(data.pending_request))}. Waiting for approval.</div>` : '';
   if(!animating) applyPlan(data.plan||null, !!data.plan && data.unlock_seen===false);
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
   weekChart.innerHTML=weekSvg(data.week||[]);
@@ -133,7 +133,7 @@ async function load(){
 function renderMembers(){
   const need=overview?.program?.visits_required||5;
   rows.innerHTML=(overview?.members||[]).filter(m=>stayMatch(m,q.value))
-    .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}</td><td>${esc(m.card_code||'-')}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='5' class='muted'>No members yet</td></tr>`;
+    .map(m=>`<tr><td>${esc(m.parent_name||'-')}</td><td>${esc(m.child_name)}${STAYmissing.dash(m,joinFields)}</td><td>${esc(m.card_code||'-')}</td><td>${m.visits%need}/${need}</td><td>${m.marketing?'Yes':'No'}</td></tr>`).join('')||`<tr><td colspan='5' class='muted'>No members yet</td></tr>`;
 }
 function showCard(d){
   cardInfo.innerHTML=`<h2 style='margin-top:14px'>${esc(d.child_name)}</h2><div class='muted'>${d.stamps} of ${d.visits_required} visits</div>`;
@@ -141,8 +141,10 @@ function showCard(d){
 }
 async function check(){
   result.innerHTML='';redeemBtn.style.display='none';cardInfo.innerHTML='';
+  const my=++seq;
   if(cardCode.value.trim().length!==4)return;
   const {data,error}=await sb.rpc('customer_lookup',{p_card_code:cardCode.value.trim()});
+  if(my!==seq)return;
   if(error||!data)return msg(false,"We don't recognise this code");
   showCard(data);
 }
@@ -151,12 +153,14 @@ async function addVisit(){
   if(error)return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
   showCard(data);load();
+  if(data.reward_ready) MOTION.celebrate('Reward ready!',data.child_name+' has earned it');
 }
 async function redeem(){
   const {data,error}=await sb.rpc('company_redeem',{p_pin:pin,p_card_code:cardCode.value.trim()});
   if(error)return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
   MOTION.tear(result,data.reward_name);
+  MOTION.celebrate('Reward redeemed!',data.reward_name+' for '+data.child_name);
   redeemBtn.style.display='none';load();
 }
 bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
@@ -188,5 +192,7 @@ bellPanel.onclick=async e=>{
   else if(one){ await sb.rpc('company_mark_notice_read',{p_pin:pin,p_id:one.dataset.id}); loadBell(); }
   else if(all){ await sb.rpc('company_mark_all_read',{p_pin:pin}); loadBell(); }
 };
+let joinFields=null;
+sb.rpc('company_card_get',{p_pin:pin}).then(r=>{ if(r.data){ joinFields=r.data.card?.join_fields||{}; if(overview) renderMembers(); } });
 load(); loadBell(); setInterval(()=>{ if(!animating) load(); }, 30000); setInterval(loadBell, 20000);
 </script></body></html>

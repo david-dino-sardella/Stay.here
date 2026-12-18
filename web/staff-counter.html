@@ -11,7 +11,7 @@
 <h1>Counter</h1>
 <div class='glass'>
 <label>Card code</label>
-<input id='cardCode' aria-label='Card code' autocomplete='off' placeholder='6 digits' inputmode='numeric' maxlength='6' style='font-size:28px;text-align:center;letter-spacing:6px' oninput='check()'>
+<input id='cardCode' aria-label='Card code' autocomplete='off' placeholder='4 digits' inputmode='numeric' maxlength='6' style='font-size:28px;text-align:center;letter-spacing:6px' oninput='check()'>
 <div id='info'></div>
 <button class='btn' id='visitBtn' onclick='addVisit()'>Add visit</button>
 <button class='btn ghost' id='redeemBtn' onclick='redeem()' style='display:none'>Redeem reward</button>
@@ -39,7 +39,7 @@ async function check(){
   cardCode.value = cardCode.value.replace(/\D/g,'');
   result.innerHTML=''; redeemBtn.style.display='none'; info.innerHTML='';
   const my = ++seq;
-  if(code().length!==6) return;
+  if(code().length<4) return;
   const {data} = await sb.rpc('customer_lookup',{p_card_code:code()});
   if(my !== seq) return; // a newer lookup is running
   if(!data){msg(false,"We don't recognise this code");return}
@@ -47,13 +47,14 @@ async function check(){
 }
 async function addVisit(){
   if(busy) return;
-  if(!/^[0-9]{6}$/.test(code())) return msg(false,'Enter the 6 digit card code first');
+  if(!/^[0-9]{4,6}$/.test(code())) return msg(false,'Enter the card code first');
   lock(true,[visitBtn,redeemBtn]);
   const {data,error} = await sb.rpc('staff_add_visit',{card_code:code(),staff_id:staffId,business_id:bizId});
   lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
   showInfo(data, true);
+  if(data.reward_ready) MOTION.celebrate('Reward ready!', data.child_name+' has earned it');
 }
 async function redeem(){
   if(busy) return;
@@ -63,6 +64,7 @@ async function redeem(){
   if(error) return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
   MOTION.tear(result, data.reward_name);
+  MOTION.celebrate('Reward redeemed!', data.reward_name+' for '+data.child_name);
   redeemBtn.style.display='none';
 }
 </script></body></html>

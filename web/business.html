@@ -56,7 +56,6 @@ const code = sessionStorage.getItem('ownerCode');
 const bid = new URLSearchParams(location.search).get('id');
 if(!code || !bid) location.href = code ? 'owner.html' : 'businesses.html';
 logoA.innerHTML = logo('Owner');
-plusBtn.onclick = () => plusBtn.parentElement.classList.toggle('open');
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
@@ -95,7 +94,7 @@ function render(){
 }
 function draw(){
   const planLine = D.plan ? `${cap(D.plan)} (${D.billing||'monthly'})` : 'No plan';
-  const sched = P && P.downgrade_to ? `<div class='banner ok' style='margin:0 0 12px'>Downgrade to ${esc(cap(P.downgrade_to))} scheduled for ${esc(P.downgrade_on)}.</div>` : '';
+  const sched = P && P.downgrade_to ? `<div class='note'>Downgrade to ${esc(cap(P.downgrade_to))} scheduled for ${esc(P.downgrade_on)}.</div>` : '';
   main.innerHTML = `<div class='hero2'><div class='lg'>${okImg(D.logo)?`<img src='${D.logo}' alt=''>`:esc((D.name||'?').charAt(0).toUpperCase())}</div>
   <div><h1>${esc(D.name)}</h1><span class='pill ${D.plan?'lime':''}'>${esc(planLine)}</span> <span class='pill'>${esc(cap(D.status))}</span></div>
   <div class='acts'><button class='btn' id='openSet'>Open settings</button><button class='btn ghost' id='exportBtn'>Export PDF</button></div></div>

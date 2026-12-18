@@ -28,13 +28,15 @@ let pin = '', done = false, idle = null, alertT = null;
 const MAX = 8, MIN = 4;
 function draw(){ dots.innerHTML = Array.from({length:Math.max(4,pin.length)},(_,i)=>`<span class='${i<pin.length?'f':''}'></span>`).join(''); }
 function alertMsg(t){ stayToast(t||'Wrong PIN','err'); window.pinWrong&&pinWrong(); }
-function add(k){ if(done||pin.length>=MAX) return; pin+=k; draw(); clearTimeout(idle); if(pin.length===4) tryLogin(false,false); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true),650); }
+function add(k){ if(done||pin.length>=MAX) return; pin+=k; draw(); clearTimeout(idle); const typed=pin; if(pin.length===4) tryLogin(false,false).then(()=>later(typed,1500)); if(pin.length>=5) idle=setTimeout(()=>tryLogin(true,true).then(()=>later(typed,1500)),650); }
+// Nothing matched and no more digits came: say so and clear the pad (there is no tick key).
+function later(typed,ms){ if(done||pin!==typed) return; clearTimeout(idle); idle=setTimeout(()=>{ if(!done&&pin===typed) wrong(); },ms); }
 function back(){ pin=pin.slice(0,-1); draw(); clearTimeout(idle); }
 function clearPin(){ pin=''; draw(); clearTimeout(idle); }
 function wrong(t){ alertMsg(t||'Wrong PIN'); pin=''; draw(); }
 function go(){ clearTimeout(idle); if(pin.length===4) tryLogin(false,false).then(()=>{ if(!done && pin.length===4) wrong(); }); else tryLogin(true,false); }
-keys.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button type='button' data-k='${k}'>${k}</button>`).join('');
-keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='⌫') back(); else if(k==='✓') go(); else add(k); };
+keys.innerHTML = ['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button type='button' data-k='${k}' aria-label='${k==='⌫'?'Delete last digit':k}'>${k}</button>`:'<span></span>').join('');
+keys.onclick = e => { const b = e.target.closest('button'); if(!b) return; b.blur(); const k = b.dataset.k; if(k==='⌫') back(); else add(k); };
 document.addEventListener('keydown', e => {
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(/^[0-9]$/.test(e.key)) add(e.key);

@@ -126,8 +126,31 @@ async function join(e){
  showCard(data,'Welcome! Your card is ready.');
 }
 function passOpts(p){const d=cur.d,c=info.card||{},need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need;return {platform:p,name:info.name,logo:info.logo_url,color:c.cardColor||info.primary_color,text:c.textColor||'#ffffff',bg:info.card_bg,stampBg:c.stampBg||'#c080ff',stampOff:c.stampOff,stampRing:c.stampRing,fresh:cur.fresh,icon:c.icon||'\u2b50',finalIcon:c.finalIcon===undefined?'\ud83c\udf81':c.finalIcon,need,filled,reward:info.program?info.program.reward_name:'Reward',label:c.label||'Loyalty card',holder:d.child_name,code:cur.code,qr:'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&ecc=H&data='+encodeURIComponent(cur.code)}}
-function drawPass(){const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));if(cur.fresh){cur.fresh=false;if(cur.d.reward_ready)setTimeout(()=>MOTION.burst(pb),450)}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===tab));const wl=$('#wl');if(wl)wl.textContent=tab==='apple'?'Add to Apple Wallet':'Add to Google Wallet'}
-function showCard(d,note){head(note||'Your loyalty card');const code=d.card_code||localStorage.getItem(KEY)||'';cur={d,code,fresh:!!d.counted};const need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need,left=need-filled;const rw=info.program?info.program.reward_name:'a reward';const m=d.reward_ready?`Reward ready: ${E(rw)}. Show this card at the counter.`:`${left} more visit${left===1?'':'s'} to earn ${E(rw)}.`;const both=detectWallet()==='both';$('#view').innerHTML=`${both?`<div class='tabs' id='tabs'><button data-w='apple'>Apple Wallet</button><button data-w='google'>Google Wallet</button></div>`:''}<div id='passBox'></div><p class='msg'>${m}</p><div class='actions'><button class='btn' id='wl'></button><button class='btn ghost' id='sv'>Save this page</button></div>${extras()}<button class='link' id='no'>Not you? Start over</button>`;if(both)$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.w;drawPass()}};drawPass();$('#wl').onclick=()=>toast('Wallet pass is coming soon');$('#sv').onclick=async()=>{if(navigator.share){try{await navigator.share({title:info.name,url:location.href})}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('Link copied')}catch(e){toast('Bookmark this page to find your card')}}};$('#no').onclick=()=>{localStorage.removeItem(KEY);showJoin()}}
-async function scan(code){const {data,error}=await sb.rpc('customer_scan',{p_business_id:biz,p_card_code:code});if(error){localStorage.removeItem(KEY);return showJoin()}data.card_code=code;showCard(data,data.counted?'Visit added. Welcome back!':'Already counted today. See you next time!')}
+function drawPass(){const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));if(cur.fresh){cur.fresh=false;}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===tab));const wl=$('#wl');if(wl)wl.textContent=tab==='apple'?'Add to Apple Wallet':'Add to Google Wallet'}
+function react(d,code){
+ const k=KEY+'_seen';let p=null;try{p=JSON.parse(localStorage.getItem(k))}catch(e){}
+ if(p&&p.c!==code)p=null;
+ localStorage.setItem(k,JSON.stringify({c:code,r:!!d.reward_ready}));
+ const rw=info.program?info.program.reward_name:'Your reward';
+ if(d.reward_ready&&!(p&&p.r))MOTION.celebrate('Reward unlocked!',rw+'. Show this card at the counter.');
+ else if(p&&p.r&&!d.reward_ready)MOTION.celebrate('Enjoy your reward!',rw+' is yours. Your next card starts now.');
+}
+let timer=null,fails=0,checking=false;
+function watch(){clearInterval(timer);fails=0;timer=setInterval(refresh,6000)}
+async function refresh(){
+ if(!cur||checking||document.hidden)return;
+ checking=true;const code=cur.code;
+ const {data,error}=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:code});
+ checking=false;
+ if(!cur||cur.code!==code)return;
+ if(error||!data||!data.ok){if(++fails>=3)clearInterval(timer);return}
+ fails=0;
+ if(data.stamps===cur.d.stamps&&data.reward_ready===cur.d.reward_ready)return;
+ data.card_code=code;data.counted=data.stamps>cur.d.stamps;
+ showCard(data,'Your card just updated');
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){watch();refresh()}});
+function showCard(d,note){head(note||'Your loyalty card');const code=d.card_code||localStorage.getItem(KEY)||'';cur={d,code,fresh:!!d.counted};const need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need,left=need-filled;const rw=info.program?info.program.reward_name:'a reward';const m=d.reward_ready?`Reward ready: ${E(rw)}. Show this card at the counter.`:`${left} more visit${left===1?'':'s'} to earn ${E(rw)}.`;const both=detectWallet()==='both';$('#view').innerHTML=`${both?`<div class='tabs' id='tabs'><button data-w='apple'>Apple Wallet</button><button data-w='google'>Google Wallet</button></div>`:''}<div id='passBox'></div><p class='msg'>${m}</p><div class='actions'><button class='btn' id='wl'></button><button class='btn ghost' id='sv'>Save this page</button></div>${extras()}<button class='link' id='no'>Not you? Start over</button>`;if(both)$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.w;drawPass()}};drawPass();$('#wl').onclick=()=>toast('Wallet pass is coming soon');$('#sv').onclick=async()=>{if(navigator.share){try{await navigator.share({title:info.name,url:location.href})}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('Link copied')}catch(e){toast('Bookmark this page to find your card')}}};$('#no').onclick=()=>{clearInterval(timer);cur=null;localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_seen');showJoin()};react(d,code);watch()}
+async function scan(code){const {data,error}=await sb.rpc('customer_scan',{p_business_id:biz,p_card_code:code});if(error||!data){const o=await sb.rpc('customer_open_card',{p_business_id:biz,p_code:code});if(o.data&&o.data.ok){o.data.card_code=code;return showCard(o.data,'Your loyalty card')}if(o.error&&/fetch|network|load failed|time/i.test(o.error.message||''))return fail('No connection','Your card is safe. Check your internet and reload the page.');localStorage.removeItem(KEY);return showJoin()}data.card_code=code;showCard(data,data.counted?'Visit added. Welcome back!':'Already counted today. See you next time!')}
 (async()=>{if(!biz)return fail('Missing link','This QR code is not linked to a business.');const {data,error}=await sb.rpc('customer_business_info',{p_business_id:biz});if(error||!data)return fail('Business not found','This link is not valid any more.');info=data;theme(info);const saved=localStorage.getItem(KEY);if(saved&&info.program)scan(saved);else showJoin()})();
 </script></body></html>
