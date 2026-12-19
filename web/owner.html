@@ -44,14 +44,16 @@
 .statMenu button.on{color:var(--lime)}
 .tri{width:28px;height:28px;border-radius:50%;border:1px solid var(--glass-b);background:rgba(255,255,255,.08);color:var(--lime);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
 .tri svg{width:12px;height:12px;fill:currentColor}
-@media(max-width:900px){.two{grid-template-columns:1fr}}
+.staffRow{display:grid;grid-template-columns:1.3fr 1.3fr 1fr auto;gap:10px;align-items:end}
+.staffRow .btn{margin:0}
+@media(max-width:900px){.two{grid-template-columns:1fr}.staffRow{grid-template-columns:1fr 1fr}.staffRow .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <div class='wrap wide'>
 <div class='topbar'><div id='logoA'></div><div>
 <div class='bellWrap' id='bellWrap'><button class='bellBtn' id='bellBtn' type='button' aria-label='Notifications'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/></svg><span class='bdg' id='badge'>0</span></button><div class='bellPanel' id='bellPanel'></div></div>
-<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='newLink'>New business</a><a href='control.html'>Control center</a><a href='#' id='soLink'>Sign out</a></div></div>
+<div class='plusWrap'><button class='plusBtn' type='button' aria-label='Menu' id='plusBtn'>+</button><div class='plusMenu'><a href='#' id='newLink'>New business</a><a href='#' id='staffLink'>Add staff</a><a href='control.html'>Control center</a><a href='#' id='soLink'>Sign out</a></div></div>
 </div></div>
 <h1>Overview</h1>
 <div id='err'></div>
@@ -66,6 +68,16 @@
 <div class='row'><div style='flex:1'><label>Business name</label><input id='newName' placeholder='e.g. Flipper Club'></div>
 <div style='align-self:end'><button class='btn' onclick='createBiz()'>Create business</button></div></div>
 <div id='cMsg'></div><div id='qrBox'></div>
+</div>
+<div class='glass' id='staffBox' style='display:none'><h2>Add staff access</h2>
+<p class='muted' style='margin:0 0 6px'>Creates a staff sign-in for a business. The staff member signs in on the main page with this 4-digit PIN. A PIN can only be used once across Stay.</p>
+<div class='staffRow'>
+<div><label>Business</label><select id='stBiz'></select></div>
+<div><label>Staff name</label><input id='stName' placeholder='e.g. Maria'></div>
+<div><label>4-digit PIN</label><input id='stPin' placeholder='1234' inputmode='numeric' maxlength='4' autocomplete='off'></div>
+<button class='btn' type='button' id='stAdd'>Add staff</button>
+</div>
+<div id='stMsg'></div>
 </div>
 <div class='glass'><h2>History</h2>
 <table><thead><tr><th>Business</th><th>What</th><th>Result</th><th>When</th></tr></thead><tbody id='hist'></tbody></table></div>
@@ -86,13 +98,29 @@ const mrr = b => { const p = PRICE[b.plan]; return (p && b.status==='active') ? 
 const joinUrl = id => `https://stay-here.saveaseat.workers.dev/customer.html?biz=${id}`;
 const qrImg = id => `<img src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl(id))}' style='border-radius:8px'>`;
 const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !/['"<>\s]/.test(l);
-let visitPeriod='today';
+let visitPeriod='today', bizOpts='';
 function spark(m){
   const a = (m||[]).map(x=>x.v), mx = Math.max(1, ...a), w = 120, h = 34, bw = w/Math.max(1,a.length);
   return `<svg class='spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${a.map((v,i)=>{const bh=Math.max(2,v/mx*h);return `<rect x='${(i*bw+1).toFixed(1)}' y='${(h-bh).toFixed(1)}' width='${Math.max(1,bw-2).toFixed(1)}' height='${bh.toFixed(1)}' rx='2' fill='${i===a.length-1?'#D4FF00':'rgba(255,255,255,.35)'}'/>`}).join('')}</svg>`;
 }
 soLink.onclick = e => { e.preventDefault(); sessionStorage.clear(); location.href = 'businesses.html'; };
 newLink.onclick = e => { e.preventDefault(); plusBtn.parentElement.classList.remove('open'); createBox.style.display='block'; createBox.scrollIntoView({behavior:'smooth'}); newName.focus(); };
+function openStaff(id){ staffBox.style.display='block'; if(id) stBiz.value=id; staffBox.scrollIntoView({behavior:'smooth'}); stName.focus(); }
+staffLink.onclick = e => { e.preventDefault(); plusBtn.parentElement.classList.remove('open'); openStaff(); };
+stPin.oninput = () => { stPin.value = stPin.value.replace(/\D/g,'').slice(0,4); };
+stAdd.onclick = async () => {
+  const n = stName.value.trim(), p = stPin.value.trim();
+  if(!stBiz.value) return stMsg.innerHTML = `<div class='banner err'>Choose a business</div>`;
+  if(!n) return stMsg.innerHTML = `<div class='banner err'>Enter a staff name</div>`;
+  if(!/^[0-9]{4}$/.test(p)) return stMsg.innerHTML = `<div class='banner err'>Use a 4 digit PIN</div>`;
+  stAdd.disabled = true;
+  const {error} = await sb.rpc('owner_add_staff',{p_code:code,p_business_id:stBiz.value,p_name:n,p_staff_pin:p});
+  stAdd.disabled = false;
+  if(error) return stMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
+  const bn = stBiz.options[stBiz.selectedIndex].text;
+  stMsg.innerHTML = `<div class='banner ok'>Staff ${esc(n)} added to ${esc(bn)}. PIN: ${esc(p)}</div>`;
+  stName.value=''; stPin.value='';
+};
 bellBtn.onclick = e => { e.stopPropagation(); bellWrap.classList.toggle('open'); };
 document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellWrap.classList.remove('open'); if(!e.target.closest('.statWrap')) visitMenu.classList.remove('open'); });
 visitMenuBtn.onclick = e => { e.stopPropagation(); visitMenu.classList.toggle('open'); };
@@ -101,8 +129,8 @@ async function createBiz(){
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
   if(error) return cMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
   cMsg.innerHTML = `<div class='banner ok'>Created ${esc(data.name)}. Company PIN: <b>${esc(data.pin)}</b></div>`;
-  qrBox.innerHTML = `<div style='margin-top:12px'><p class='muted'>${esc(joinUrl(data.id))}</p>${qrImg(data.id)}</div>`;
-  newName.value=''; load();
+  qrBox.innerHTML = `<div style='margin-top:12px'><p class='muted'>${esc(joinUrl(data.id))}</p>${qrImg(data.id)}<p class='muted' style='margin-top:12px'><a href='#' id='addFirstStaff' data-id='${esc(data.id)}'>Add the first staff access</a></p></div>`;
+  newName.value=''; await load(); window.__lastBiz = data.id;
 }
 async function load(){
   await sb.rpc('owner_apply_due',{p_code:code});
@@ -127,6 +155,8 @@ async function load(){
     .concat(rp.map(r=>`<div class='nt'><div><b>${esc(r.business)}</b> forgot a PIN</div>${whoLine(r.id)}<div class='muted'>${esc(when(r.created_at))}</div>${btns('reset',r.id)}</div>`));
   bellPanel.innerHTML = items.join('') || `<div class='nt none'>No new notifications</div>`;
   const act = list.filter(b=>b.status==='active');
+  const opts = act.map(b=>`<option value='${esc(b.id)}'>${esc(b.name)}</option>`).join('');
+  if(opts !== bizOpts){ const keep = stBiz.value; bizOpts = opts; stBiz.innerHTML = opts; if(keep) stBiz.value = keep; }
   tBiz.textContent = act.length;
   tToday.textContent = vp.data?vp.data.visits:list.reduce((s,b)=>s+b.visits_today,0);
   t30.textContent = '\u20ac' + Math.round(list.reduce((s,b)=>s+mrr(b),0));
@@ -150,6 +180,8 @@ bellPanel.onclick = async e => {
   load();
 };
 document.body.onclick = async e => {
+  const f = e.target.closest('#addFirstStaff');
+  if(f){ e.preventDefault(); openStaff(f.dataset.id); return; }
   const c = e.target.closest('[data-restore-cust]'), x = e.target.closest('[data-restore-notice]');
   if(c){ await sb.rpc('owner_restore_member',{p_code:code,p_card_id:c.dataset.restoreCust}); load(); }
   if(x){ await sb.rpc('owner_restore_notice',{p_code:code,p_notice_id:x.dataset.restoreNotice}); load(); }
