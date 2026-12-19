@@ -222,7 +222,8 @@ forgot.onclick=async()=>{
   if(error){forgot.disabled=false;return say(gMsg,false,error.message)}
   forgot.style.display='none';say(gMsg,true,'Reset requested. We will let you know when it is approved.');
 };
-function showPanel(){gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks();ready=true}
+function setLocked(on){const w=gate.parentElement;w.classList.toggle('wide',!on);w.querySelectorAll(':scope>h1,:scope>#bizSub').forEach(e=>e.hidden=on)}
+function showPanel(){setLocked(false);gate.style.display='none';panel.style.display='block';clampAll();sync();setWallet(S.wallet);drawLinks();drawBacks();ready=true}
 async function unlock(){
   const mine=buf;
   const {data,error}=await sb.rpc('company_settings_unlock',{p_pin:pin,p_admin:mine});
@@ -270,7 +271,7 @@ function applyCard(d){
   if(r.error){location.href='businesses.html';return}
   applyCard(r.data);
   mode=st0.data.admin_pin_set?'enter':'create';
-  gate.style.display='block';setGate();
+  gate.style.display='block';setLocked(true);setGate();
   if(mode==='enter'){if(st0.data.reset_pending){say(gMsg,true,'Reset requested. Waiting for approval.')}else{forgot.style.display='block'}}
 })();
 </script></body></html>

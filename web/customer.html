@@ -9,7 +9,7 @@
 :root{--p:#481DFF;--s:#ff8a1f;--a:#D4FF00;--on-a:#0E0725;--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.45,.5,1)}
 *{box-sizing:border-box}
 html{background:var(--p)}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(26px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:'Geologica',system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,var(--p),color-mix(in srgb,var(--p),#000 48%));background-attachment:fixed;display:flex;justify-content:center;padding:max(22px,env(safe-area-inset-top)) 18px max(26px,env(safe-area-inset-bottom))}
 main{width:100%;max-width:440px;display:flex;flex-direction:column}
 #view{flex:1}
 .head{text-align:center;padding:10px 0 22px;animation:rise .7s var(--ease) both}
@@ -23,7 +23,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:0 0 6px;opacity:.9}
 input.t{width:100%;padding:15px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px;outline:none;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
 input.t::placeholder{color:rgba(255,255,255,.55)}
 input.t:focus{border-color:var(--a);background:rgba(255,255,255,.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--a),transparent 80%)}
-.phone{display:flex;align-items:center;gap:8px}.phone input{flex:1}.phone .flag{min-width:30px;text-align:center;font-size:22px}
+.phone{display:flex;align-items:center;gap:8px}.phone input{flex:1}.phone .flag{min-width:30px;text-align:center;font-size:22px}.phone .flag:empty{display:none}
 .check{display:flex;gap:12px;align-items:flex-start;font-size:13px;opacity:.92;margin:4px 0 18px;line-height:1.4}
 .check input{width:22px;height:22px;accent-color:var(--a);flex:none;margin:0}
 .pl{color:var(--a);text-decoration:underline;cursor:pointer}
@@ -56,6 +56,15 @@ input.t:focus{border-color:var(--a);background:rgba(255,255,255,.18);box-shadow:
 @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}html{background:color-mix(in srgb,var(--p),#000 68%)}body{background:linear-gradient(180deg,color-mix(in srgb,var(--p),#000 58%),color-mix(in srgb,var(--p),#000 82%));background-attachment:fixed}.pb{background:color-mix(in srgb,var(--p),#000 70%)}}
+.gift{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0;padding:18px 16px 16px;border:0;border-top:3px dashed rgba(14,7,37,.55);border-radius:4px 4px 24px 24px;background:var(--a);color:var(--on-a);font:inherit;text-align:center;cursor:grab;touch-action:none;user-select:none;transform-origin:left top;animation:nudge 2.4s 1s ease-in-out infinite}
+.gift span{font-size:40px;line-height:1}.gift b{font-size:20px;text-transform:uppercase}.gift small{font-weight:600;font-size:13px}
+.gift.pull{animation:none;cursor:grabbing}
+.gift.torn{animation:torn .65s cubic-bezier(.5,-.3,.7,1) both;pointer-events:none}
+.gift-again{margin-top:12px}
+@keyframes nudge{0%,70%,100%{rotate:0deg}76%{rotate:1.6deg}82%{rotate:-1.2deg}88%{rotate:.6deg}}
+@keyframes torn{25%{transform:rotate(7deg)}to{transform:translateY(160px) rotate(24deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gift{animation:none}.gift.torn{animation:none;opacity:0}}
 </style></head>
 <body>
 <main><div class='head' id='head'></div><div id='view'></div><div class='foot'>Powered by <b>stay<i>.</i>here</b></div></main>
@@ -126,14 +135,29 @@ async function join(e){
  showCard(data,'Welcome! Your card is ready.');
 }
 function passOpts(p){const d=cur.d,c=info.card||{},need=d.visits_required,filled=d.stamps>0&&d.stamps%need===0?need:d.stamps%need;return {platform:p,name:info.name,logo:info.logo_url,color:c.cardColor||info.primary_color,text:c.textColor||'#ffffff',bg:info.card_bg,stampBg:c.stampBg||'#c080ff',stampOff:c.stampOff,stampRing:c.stampRing,fresh:cur.fresh,icon:c.icon||'\u2b50',finalIcon:c.finalIcon===undefined?'\ud83c\udf81':c.finalIcon,need,filled,reward:info.program?info.program.reward_name:'Reward',label:c.label||'Loyalty card',holder:d.child_name,code:cur.code,qr:'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&ecc=H&data='+encodeURIComponent(cur.code)}}
-function drawPass(){const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));if(cur.fresh){cur.fresh=false;}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===tab));const wl=$('#wl');if(wl)wl.textContent=tab==='apple'?'Add to Apple Wallet':'Add to Google Wallet'}
+function drawPass(){const pb=$('#passBox');pb.innerHTML=passHTML(passOpts(tab));cur.fresh=false;if(cur.d.reward_ready)giftTicket(pb);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===tab));const wl=$('#wl');if(wl)wl.textContent=tab==='apple'?'Add to Apple Wallet':'Add to Google Wallet'}
+function giftTicket(pb){
+ const rw=info.program?info.program.reward_name:'Your reward';
+ const pop=()=>MOTION.celebrate('Here is your reward!',rw+'. Show this screen at the counter.');
+ const again=()=>{const a=document.createElement('button');a.type='button';a.className='btn gift-again';a.textContent='Show my reward';a.onclick=pop;pb.append(a)};
+ if(localStorage.getItem(KEY+'_torn')===cur.code)return again();
+ const t=document.createElement('button');t.type='button';t.className='gift';
+ t.innerHTML=`<span>\u{1F381}</span><b>${E(rw)}</b><small>Pull down to tear off your reward</small>`;
+ pb.append(t);
+ let y=null,done=false,moved=false;
+ const tear=()=>{if(done)return;done=true;localStorage.setItem(KEY+'_torn',cur.code);t.style.transform='';t.style.translate='';t.classList.add('torn');if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([30,40,60]);setTimeout(()=>{if(!t.isConnected)return;t.remove();again();pop()},650)};
+ t.onpointerdown=e=>{y=e.clientY;moved=false;t.setPointerCapture(e.pointerId);t.classList.add('pull')};
+ t.onpointermove=e=>{if(y===null||done)return;const d=Math.max(0,e.clientY-y);if(d>6)moved=true;t.style.translate=`0 ${d*.6}px`;t.style.transform=`rotate(${Math.min(6,d/14)}deg)`;if(d>90){y=null;tear()}};
+ t.onpointerup=t.onpointercancel=e=>{if(y===null)return;y=null;t.classList.remove('pull');if(!done){t.style.translate='';t.style.transform='';if(!moved&&e.type==='pointerup')tear()}};
+ t.onclick=e=>{if(e.detail===0)tear()};
+}
 function react(d,code){
  const k=KEY+'_seen';let p=null;try{p=JSON.parse(localStorage.getItem(k))}catch(e){}
  if(p&&p.c!==code)p=null;
  localStorage.setItem(k,JSON.stringify({c:code,r:!!d.reward_ready}));
  const rw=info.program?info.program.reward_name:'Your reward';
- if(d.reward_ready&&!(p&&p.r))MOTION.celebrate('Reward unlocked!',rw+'. Show this card at the counter.');
- else if(p&&p.r&&!d.reward_ready)MOTION.celebrate('Enjoy your reward!',rw+' is yours. Your next card starts now.');
+ if(!d.reward_ready)localStorage.removeItem(KEY+'_torn');
+ if(p&&p.r&&!d.reward_ready)MOTION.celebrate('Enjoy your reward!',rw+' is yours. Your next card starts now.');
 }
 let timer=null,fails=0,checking=false;
 function watch(){clearInterval(timer);fails=0;timer=setInterval(refresh,6000)}

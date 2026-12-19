@@ -72,3 +72,4 @@ function stayMatch(record, query){
 
 /* flat keys, card hover and page shade */
 (function(){const l=document.createElement('link');l.rel='stylesheet';l.href='theme.css';document.head.appendChild(l)})();
+[['light','#481DFF'],['dark','#140A48']].forEach(([m,c])=>document.head.insertAdjacentHTML('beforeend',`<meta name='theme-color' media='(prefers-color-scheme: ${m})' content='${c}'>`));

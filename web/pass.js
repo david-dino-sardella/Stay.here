@@ -27,7 +27,7 @@ main .btn:disabled::after{animation:none}
 main .tabs{box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
 main .tabs button.on{background:linear-gradient(160deg,color-mix(in srgb,var(--a),#fff 40%),var(--a) 55%,color-mix(in srgb,var(--a),#000 16%))}
 main .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.22)}
-@media (min-width:900px){body{padding-top:max(48px,env(safe-area-inset-top))}main{max-width:480px}}
+@media (min-width:900px){main{max-width:480px}}
 @media (prefers-reduced-motion:reduce){main .btn::after{animation:none!important}}`+'</style>')})();
 function pe(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
 function pcol(c,f){return /^#[0-9a-f]{6}$/i.test(c||'')?c:f}

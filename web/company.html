@@ -84,7 +84,7 @@ const msg=(ok,t)=>result.innerHTML=`<div class='banner ${ok?'ok':'err'}'>${esc(t
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : 'No plan';
 const when = t => t ? new Date(t).toLocaleString() : '';
 function weekSvg(rows){
-  const W=420,H=170,pl=24,pb=22,pt=10,n=rows.length||1,mx=Math.max(1,...rows.map(r=>r.v)),bw=(W-pl-6)/n;
+  const W=420,H=170,pl=24,pb=22,pt=10,n=rows.length||1,mx=Math.max(2,...rows.map(r=>r.v)),bw=(W-pl-6)/n;
   let g='';for(let i=0;i<=2;i++){const y=pt+(H-pt-pb)*(1-i/2);g+=`<line x1='${pl}' x2='${W-6}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-5}' y='${y+4}' text-anchor='end'>${Math.round(mx*i/2)}</text>`}
   const bars=rows.map((r,i)=>{const h=Math.max(r.v?3:0,r.v/mx*(H-pt-pb)),x=pl+i*bw+bw*.18;return `<rect x='${x.toFixed(1)}' y='${(H-pb-h).toFixed(1)}' width='${(bw*.64).toFixed(1)}' height='${h.toFixed(1)}' rx='4' fill='url(#wg)'><title>${esc(r.d)}: ${r.v}</title></rect><text x='${(x+bw*.32).toFixed(1)}' y='${H-6}' text-anchor='middle'>${esc(r.d)}</text>`}).join('');
   return `<svg class='chart' viewBox='0 0 ${W} ${H}'><defs><linearGradient id='wg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F3FF85'/><stop offset='1' stop-color='#B5E100'/></linearGradient></defs>${g}${bars}</svg>`;
@@ -123,7 +123,7 @@ async function load(){
   pendingBox.innerHTML = data.pending_request ? `<div class='note'>Plan change requested: ${esc(cap(data.pending_request))}. Waiting for approval.</div>` : '';
   if(!animating) applyPlan(data.plan||null, !!data.plan && data.unlock_seen===false);
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
-  weekChart.innerHTML=weekSvg(data.week||[]);
+  const wk=weekSvg(data.week||[]); if(weekChart._html!==wk){weekChart._html=wk;weekChart.innerHTML=wk}
   const join=`https://stay-here.saveaseat.workers.dev/customer.html?biz=${data.business.id}`;
   qrImg.src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`; qrImg.style.display='block'; qrTxt.textContent='Customers scan this to join.';
   programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';

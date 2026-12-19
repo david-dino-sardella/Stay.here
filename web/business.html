@@ -64,7 +64,7 @@ const VISIT_VALUE = 5;
 let D = null, P = null, period = 'week';
 function chart(rows, lk, vk){
   const W = 640, H = 220, pl = 28, pb = 26, pt = 14, n = rows.length || 1;
-  const mx = Math.max(1, ...rows.map(r=>r[vk])), bw = (W-pl-8)/n;
+  const mx = Math.max(3, ...rows.map(r=>r[vk])), bw = (W-pl-8)/n;
   const step = Math.ceil(n/12);
   let g = '';
   for(let i=0;i<=3;i++){ const y = pt + (H-pt-pb)*(1-i/3); g += `<line x1='${pl}' x2='${W-8}' y1='${y}' y2='${y}' stroke='rgba(255,255,255,.12)'/><text x='${pl-6}' y='${y+4}' text-anchor='end'>${Math.round(mx*i/3)}</text>`; }
