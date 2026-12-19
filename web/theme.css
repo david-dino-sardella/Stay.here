@@ -51,14 +51,15 @@ svg.chart circle.pt{animation:dotin .4s ease 1.2s both}
 @media print{svg.chart *{animation:none!important}}
 @media (prefers-reduced-motion:reduce){svg.chart *,svg.spark *{animation:none!important}}
 
-/* Phone headers: the plan pill sits under the logo so the buttons never cover it. */
-@media screen and (max-width:520px){
-html body .topbar>div:first-child:has(>.pill){flex-direction:column;align-items:flex-start!important;gap:2px!important}
-html body .topbar>div:first-child>.pill{margin-left:40px;padding:2px 10px;font-size:11px}
+/* The plan badge sits tilted over "here", like a sticker. */
+html body .topbar>div:first-child:has(>.pill){gap:0!important}
+html body .topbar>div:first-child>.pill{align-self:flex-start;position:relative;z-index:2;margin-left:-23px;padding:2px 5px 1px;font-size:8px;font-weight:800;line-height:1.3;letter-spacing:.07em;text-transform:uppercase;border:0;border-radius:5px;box-shadow:0 2px 5px rgba(8,2,60,.35);translate:0 -2px;rotate:11deg}
 html body .topbar>div:first-child>.pill:empty{display:none}
+/* Phone headers: smaller buttons so nothing collides. */
+@media screen and (max-width:520px){
 html body .topbar{gap:8px}
 html body .topbar>div:last-child{gap:6px}
 html body .topbar .plusBtn,html body .topbar .bellBtn,html body .topbar .limeBtn{width:40px;height:40px}
 html body .topbar .rangeBtn{width:auto;height:40px;padding:0 12px;font-size:13px}
 }
-@media screen and (max-width:340px){html body .topbar .chairimg{display:none!important}html body .topbar>div:first-child>.pill{margin-left:0}}
+@media screen and (max-width:340px){html body .topbar .chairimg{display:none!important}html body .topbar>div:first-child>.pill{margin-left:-28px}}
