@@ -13,8 +13,8 @@ input[type=checkbox]:focus-visible{outline:3px solid var(--a,var(--lime,#D4FF00)
 .tg .sw::after{transition:transform .26s ${pop},width .15s!important}
 .tg:active .sw::after{width:20px}.tg.on:active .sw::after,.tg.fixed:active .sw::after{transform:translateX(10px)!important}
 .mslide{position:relative;isolation:isolate}
-.mslide::before{content:'';position:absolute;z-index:-1;left:0;top:0;width:var(--mw);height:var(--mh);transform:translate(var(--mx),var(--my));border-radius:99px;background:var(--a,var(--lime,#D4FF00));transition:transform .3s ${pop},width .3s ${pop}}
-.mslide>button.on{background:transparent!important}
+.mslide::before{content:'';position:absolute;z-index:-1;left:0;top:0;width:var(--mw);height:var(--mh);transform:translate(var(--mx),var(--my));border-radius:99px;background:var(--a,var(--lime,#D4FF00));transition:transform .28s cubic-bezier(.3,.7,.3,1),width .28s cubic-bezier(.3,.7,.3,1)}
+.mslide>button{transition:color .25s!important}.mslide>button.on{background:transparent!important}
 .mstamps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .mst{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;line-height:1;background:color-mix(in srgb,var(--so,#fff) 18%,transparent)}
 .mst>*{opacity:.35}.mst.on{background:var(--sb,#c080ff)}.mst.on>*{opacity:1}.mst.fin{box-shadow:0 0 0 2px var(--sr,#fff)}
@@ -89,6 +89,7 @@ function roll(el,key){
 const last={};
 function slide(){
   document.querySelectorAll('.atabs,.ptabs,.tabs,.tabs2').forEach(c=>{
+    if(getComputedStyle(c).position==='static')c.style.position='relative';
     const on=c.querySelector(':scope>button.on');if(!on||!on.offsetWidth)return;
     const v=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight],sig=v.join();if(c._m===sig)return;
     const set=a=>['--mx','--my','--mw','--mh'].forEach((n,i)=>c.style.setProperty(n,a[i]+'px'));
