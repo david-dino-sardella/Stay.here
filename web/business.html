@@ -37,7 +37,14 @@ textarea{min-height:90px;resize:vertical}
 .qrLink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .qrBody{display:flex;justify-content:center}
 .qrBody img{display:block;border-radius:10px;background:#fff;padding:8px}
-@media (max-width:760px){.two{grid-template-columns:1fr}.hero2 .acts{margin-left:0;width:100%}}
+.pinSet{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pinOk{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--lime)}
+.pinOk svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.addst{display:grid;grid-template-columns:1fr 100px auto;gap:8px;margin-top:14px;align-items:end}
+.addst .btn{margin:0;padding:12px 18px;font-size:14px;width:auto}
+.addst input{padding:11px 14px}
+.pinPill{cursor:pointer}
+@media (max-width:760px){.two{grid-template-columns:1fr}.hero2 .acts{margin-left:0;width:100%}.addst{grid-template-columns:1fr 1fr}.addst .btn{grid-column:1/-1}}
 @media print{
   html,body{background:#fff!important;color:#111!important}
   *{color:#111!important;box-shadow:none!important;text-shadow:none!important}
@@ -68,6 +75,8 @@ const okImg = l => typeof l==='string' && /^(data:image\/|https?:)/.test(l) && !
 const eur = n => '\u20ac' + Number(n||0).toLocaleString(undefined,{maximumFractionDigits:0});
 const VISIT_VALUE = 5;
 let D = null, P = null, period = 'week';
+const pinEdit = {}, pinDone = {};
+const CHECK = "<svg viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>";
 function chart(rows, lk, vk){
   const W = 640, H = 220, pl = 28, pb = 26, pt = 14, n = rows.length || 1;
   const mx = Math.max(3, ...rows.map(r=>r[vk])), bw = (W-pl-8)/n;
@@ -98,11 +107,21 @@ function render(){
   <div class='glass'><h2>Visits</h2><p class='muted' style='margin:0 0 8px'>${esc(pd.label)}</p>${chart(pd.rows.map(r=>({l:r.l,v:r.v})),'l','v')}</div>`;
   document.querySelectorAll('#an .big').forEach((el,i)=>MOTION.roll(el,'kpi'+i));
 }
+function staffRows(){
+  return D.staff.map(s=>{
+    const id = s.id;
+    const cell = pinEdit[id]
+      ? `<div class='sp'><input inputmode='numeric' maxlength='4' placeholder='0000' data-pinin='1' data-sid='${esc(id)}'><button class='btn ghost' data-setpin='${esc(id)}'>Set</button><button class='mini' data-cancelpin='${esc(id)}'>Cancel</button></div>`
+      : `<div class='pinSet'><span class='pinOk'>${CHECK}${pinDone[id]?'PIN updated':'PIN set'}</span><button class='mini' data-chg='${esc(id)}'>Change PIN</button></div>`;
+    return `<tr><td>${esc(s.name)}${s.active?'':' (inactive)'}</td><td>${cell}</td></tr>`;
+  }).join('') || `<tr><td colspan='2' class='muted'>No staff yet</td></tr>`;
+}
+function renderStaff(){ const b = document.getElementById('stBody'); if(b) b.innerHTML = staffRows(); }
 function draw(){
   const planLine = D.plan ? `${cap(D.plan)} (${D.billing||'monthly'})` : 'No plan';
   const sched = P && P.downgrade_to ? `<div class='note'>Downgrade to ${esc(cap(P.downgrade_to))} scheduled for ${esc(P.downgrade_on)}.</div>` : '';
   main.innerHTML = `<div class='hero2'><div class='lg'>${okImg(D.logo)?`<img src='${D.logo}' alt=''>`:esc((D.name||'?').charAt(0).toUpperCase())}</div>
-  <div><h1>${esc(D.name)}</h1><span class='pill ${D.plan?'lime':''}'>${esc(planLine)}</span> <span class='pill'>${esc(cap(D.status))}</span></div>
+  <div><h1>${esc(D.name)}</h1><span class='pill ${D.plan?'lime':''}'>${esc(planLine)}</span> <span class='pill'>${esc(cap(D.status))}</span> <span class='pill'>Company PIN ${esc(D.company_pin||'-')}</span></div>
   <div class='acts'><button class='btn' id='openSet'>Open settings</button><button class='btn ghost' id='exportBtn'>Export PDF</button></div></div>
   <div id='msg'></div>
   <div class='kpis'>
@@ -113,7 +132,8 @@ function draw(){
   </div>
   <div id='an'></div>
   <div class='two'>
-  <div class='glass'><h2>Staff</h2><table><thead><tr><th>Name</th><th>New 4-digit PIN</th></tr></thead><tbody>${D.staff.map(s=>`<tr><td>${esc(s.name)}${s.active?'':' (inactive)'}</td><td><div class='sp'><input inputmode='numeric' maxlength='4' placeholder='0000' data-sid='${esc(s.id)}'><button class='btn ghost' data-setpin='${esc(s.id)}'>Set</button></div></td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No staff yet</td></tr>`}</tbody></table></div>
+  <div class='glass'><h2>Staff</h2><table><thead><tr><th>Name</th><th>PIN</th></tr></thead><tbody id='stBody'>${staffRows()}</tbody></table>
+    <div class='addst'><div><label>New staff name</label><input id='nsName' maxlength='60' placeholder='e.g. Maria'></div><div><label>4-digit PIN</label><input id='nsPin' data-pinin='1' inputmode='numeric' maxlength='4' placeholder='0000'></div><button class='btn' id='nsAdd' type='button'>Add staff</button></div></div>
   <div class='glass'><div class='qrHead'><h2>Join QR</h2><a class='qrLink' href='${esc(D.join)}' target='_blank' rel='noopener' title='Open join page' aria-label='Open join page'><svg viewBox='0 0 24 24'><path d='M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1'/><path d='M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1'/></svg></a></div><div class='qrBody'><img src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(D.join)}' alt='QR'></div></div>
   </div>
   <div class='glass msgbox' style='margin-top:16px'><h2>Send a message</h2><p class='muted' style='margin:0 0 4px'>It appears in this business's bell until they mark it as read.</p>
@@ -141,7 +161,7 @@ async function load(){
   const b = await sb.rpc('owner_business_plan',{p_code:code,p_id:bid}); P = b.data || null;
   draw();
 }
-const say = (ok,t) => { const m = document.getElementById('msg'); if(m){ m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; m.scrollIntoView({behavior:'smooth',block:'center'}); } };
+const say = (ok,t) => { const m = document.getElementById('msg'); if(m){ m.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`; } };
 function editForm(c){
   document.getElementById('editBox').innerHTML = `<div class='glass' style='margin-top:16px'><h2>Edit member</h2><p class='muted' style='margin:0 0 4px'>Card code ${esc(c.card_code)}. Changes save immediately.</p>
   <div class='row'><div><label>Child name</label><input id='fChild' maxlength='80' value='${esc(c.child_name)}'></div><div><label>Parent name</label><input id='fParent' maxlength='80' value='${esc(c.parent_name)}'></div></div>
@@ -151,9 +171,13 @@ function editForm(c){
   <div class='row' style='margin-top:6px'><div><button class='btn' id='saveMember' data-card='${esc(c.id)}'>Save changes</button></div><div><button class='btn ghost' id='cancelMember'>Cancel</button></div></div></div>`;
   document.getElementById('editBox').scrollIntoView({behavior:'smooth',block:'center'});
 }
+document.addEventListener('input', e => { const i = e.target.closest && e.target.closest('input[data-pinin]'); if(i) i.value = i.value.replace(/\D/g,'').slice(0,4); });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if(!t) return;
   if(t.dataset.p){ period = t.dataset.p; render(); return; }
+  if(t.dataset.chg){ pinEdit[t.dataset.chg] = true; renderStaff(); const i = document.querySelector(`input[data-sid='${t.dataset.chg}']`); if(i) i.focus(); return; }
+  if(t.dataset.cancelpin){ delete pinEdit[t.dataset.cancelpin]; renderStaff(); return; }
+  if(t.id==='nsAdd'){ const n = nsName.value.trim(), p = nsPin.value.trim(); if(!n) return say(false,'Enter a staff name.'); if(!/^[0-9]{4}$/.test(p)) return say(false,'Use a 4 digit PIN.'); t.disabled = true; const r = await sb.rpc('owner_add_staff',{p_code:code,p_business_id:bid,p_name:n,p_staff_pin:p}); t.disabled = false; if(r.error) return say(false,r.error.message); const keep = pinDone; await load(); say(true,'Staff '+n+' added. PIN: '+p); return; }
   if(t.dataset.edit){ const r = await sb.rpc('owner_card_info',{p_code:code,p_card_id:t.dataset.edit}); if(r.error) return say(false,r.error.message); editForm(r.data); return; }
   if(t.id==='cancelMember'){ document.getElementById('editBox').innerHTML=''; return; }
   if(t.id==='saveMember'){ const v = parseInt(fVisits.value,10); if(isNaN(v)) return say(false,'Visits must be a number.'); const end = MOTION.saving(t); const r = await sb.rpc('owner_edit_member',{p_code:code,p_card_id:t.dataset.card,p_child_name:fChild.value,p_parent_name:fParent.value,p_email:fEmail.value,p_phone:fPhone.value,p_marketing:fMkt.checked,p_visits:v}); await end(!r.error); if(r.error) return say(false,r.error.message); await load(); say(true,'Member updated.'); return; }
@@ -164,7 +188,7 @@ document.addEventListener('click', async e => {
   if(t.id==='dgBtn'){ const r = await sb.rpc('owner_downgrade_business',{p_code:code,p_id:bid,p_when:dgWhen.value}); if(r.error) return say(false,r.error.message); await load(); say(true, dgWhen.value==='now' ? 'Downgraded to Essential.' : 'Downgrade scheduled.'); return; }
   if(t.id==='arBtn'){ const next = D.status==='active' ? 'archived' : 'active'; const r = await sb.rpc('owner_update_business',{p_code:code,p_id:bid,p_name:D.name,p_status:next}); if(r.error) return say(false,r.error.message); await load(); say(true, next==='archived' ? 'Business archived.' : 'Business restored.'); return; }
   if(t.id==='delBtn'){ if(delName.value.trim() !== D.name) return say(false,'Type the exact business name to confirm.'); const r = await sb.rpc('owner_delete_business',{p_code:code,p_id:bid,p_mode:'permanent'}); if(r.error) return say(false,r.error.message); location.href = 'owner.html'; return; }
-  if(t.dataset.setpin){ const inp = document.querySelector(`input[data-sid='${t.dataset.setpin}']`); const end = MOTION.saving(t); const r = await sb.rpc('owner_set_staff_pin',{p_code:code,p_staff_id:t.dataset.setpin,p_pin:inp.value.trim()}); await end(!r.error); if(r.error) return say(false,r.error.message); inp.value=''; say(true,'Staff PIN updated.'); return; }
+  if(t.dataset.setpin){ const id = t.dataset.setpin; const inp = document.querySelector(`input[data-sid='${id}']`); const v = inp.value.trim(); if(!/^[0-9]{4}$/.test(v)) return say(false,'Use a 4 digit PIN.'); const end = MOTION.saving(t); const r = await sb.rpc('owner_set_staff_pin',{p_code:code,p_staff_id:id,p_pin:v}); await end(!r.error); if(r.error) return say(false,r.error.message); delete pinEdit[id]; pinDone[id] = true; renderStaff(); say(true,'Staff PIN updated.'); return; }
 });
 load();
 </script></body></html>
