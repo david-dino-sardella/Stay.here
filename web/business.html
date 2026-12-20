@@ -34,7 +34,7 @@ textarea{min-height:90px;resize:vertical}
 .qrHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}.qrHead h2{margin:0}
 .qrLink{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:var(--lime);transition:transform .25s var(--pop)}
 .qrLink:hover{transform:scale(1.18) rotate(-6deg)}
-.qrLink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qrLink svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .qrBody{display:flex;justify-content:center}
 .qrBody img{display:block;border-radius:10px;background:#fff;padding:8px}
 .pinSet{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -134,7 +134,7 @@ function draw(){
   <div class='two'>
   <div class='glass'><h2>Staff</h2><table><thead><tr><th>Name</th><th>PIN</th></tr></thead><tbody id='stBody'>${staffRows()}</tbody></table>
     <div class='addst'><div><label>New staff name</label><input id='nsName' maxlength='60' placeholder='e.g. Maria'></div><div><label>4-digit PIN</label><input id='nsPin' data-pinin='1' inputmode='numeric' maxlength='4' placeholder='0000'></div><button class='btn' id='nsAdd' type='button'>Add staff</button></div></div>
-  <div class='glass'><div class='qrHead'><h2>Join QR</h2><a class='qrLink' href='${esc(D.join)}' target='_blank' rel='noopener' title='Open join page' aria-label='Open join page'><svg viewBox='0 0 24 24'><path d='M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1'/><path d='M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1'/></svg></a></div><div class='qrBody'><img src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(D.join)}' alt='QR'></div></div>
+  <div class='glass'><div class='qrHead'><h2>Join QR</h2><a class='qrLink' href='${esc(D.join)}' target='_blank' rel='noopener' title='Open join page' aria-label='Open join page'><svg viewBox='0 0 24 24'><path d='M9.5 7H8a5 5 0 000 10h1.5'/><path d='M14.5 7H16a5 5 0 010 10h-1.5'/><path d='M8.5 12h7'/></svg></a></div><div class='qrBody'><img src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(D.join)}' alt='QR'></div></div>
   </div>
   <div class='glass msgbox' style='margin-top:16px'><h2>Send a message</h2><p class='muted' style='margin:0 0 4px'>It appears in this business's bell until they mark it as read.</p>
     <label>Title</label><input id='mTitle' maxlength='80' placeholder='e.g. New feature'>
