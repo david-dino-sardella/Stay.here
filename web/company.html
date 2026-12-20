@@ -152,18 +152,21 @@ async function check(){
   if(error||!data)return msg(false,"We don't recognise this code");
   showCard(data);
 }
+const syncWallet=c=>sb.functions?.invoke('google-wallet',{body:{business_id:overview?.business?.id,code:c,mode:'sync'}}).catch(()=>{});
 async function addVisit(){
+  const c=cardCode.value.trim();
   const {data,error}=await sb.rpc('company_add_visit',{p_pin:pin,p_card_code:cardCode.value.trim()});
   if(error)return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
-  showCard(data);load();
+  showCard(data);load(); syncWallet(c);
   if(data.reward_ready) MOTION.celebrate('Reward ready!',data.child_name+' has earned it');
 }
 async function redeem(){
+  const c=cardCode.value.trim();
   const {data,error}=await sb.rpc('company_redeem',{p_pin:pin,p_card_code:cardCode.value.trim()});
   if(error)return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
-  MOTION.tear(result,data.reward_name);
+  MOTION.tear(result,data.reward_name); syncWallet(c);
   MOTION.celebrate('Reward redeemed!',data.reward_name+' for '+data.child_name);
   redeemBtn.style.display='none';load();
 }

@@ -29,6 +29,7 @@ let seq = 0, busy = false;
 const lock = (on, btns) => { busy = on; btns.forEach(b => b.disabled = on); };
 const msg = (ok,t) => result.innerHTML = `<div class='banner ${ok?'ok':'err'}'>${esc(t)}</div>`;
 let card = {};
+const syncWallet = c => sb.functions?.invoke('google-wallet',{body:{business_id:bizId,code:c,mode:'sync'}}).catch(()=>{});
 sb.rpc('customer_business_info',{p_business_id:bizId}).then(r=>{ if(r.data) card = r.data.card || {}; });
 function showInfo(data, fresh){
   const need = data.visits_required, filled = data.stamps>0 && data.stamps%need===0 ? need : data.stamps%need;
@@ -49,21 +50,23 @@ async function addVisit(){
   if(busy) return;
   if(!/^[0-9]{4,6}$/.test(code())) return msg(false,'Enter the card code first');
   lock(true,[visitBtn,redeemBtn]);
+  const c = code();
   const {data,error} = await sb.rpc('staff_add_visit',{card_code:code(),staff_id:staffId,business_id:bizId});
   lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Visit added. ${data.child_name}: ${data.stamps}/${data.visits_required}${data.reward_ready?' - reward ready!':''}`);
-  showInfo(data, true);
+  showInfo(data, true); syncWallet(c);
   if(data.reward_ready) MOTION.celebrate('Reward ready!', data.child_name+' has earned it');
 }
 async function redeem(){
   if(busy) return;
   lock(true,[visitBtn,redeemBtn]);
+  const c = code();
   const {data,error} = await sb.rpc('staff_redeem_reward',{card_code:code(),staff_id:staffId,business_id:bizId});
   lock(false,[visitBtn,redeemBtn]);
   if(error) return msg(false,error.message);
   msg(true,`Redeemed: ${data.reward_name} for ${data.child_name}`);
-  MOTION.tear(result, data.reward_name);
+  MOTION.tear(result, data.reward_name); syncWallet(c);
   MOTION.celebrate('Reward redeemed!', data.reward_name+' for '+data.child_name);
   redeemBtn.style.display='none';
 }
