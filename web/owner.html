@@ -65,7 +65,7 @@
 </div>
 <div class='bgrid' id='bgrid'></div>
 <div class='glass' id='createBox' style='display:none'><h2>New business</h2>
-<div class='row'><div style='flex:1'><label>Business name</label><input id='newName' placeholder='e.g. Flipper Club'></div>
+<div class='row'><div style='flex:1'><label>Business name</label><input id='newName' maxlength='60' placeholder='e.g. Flipper Club'></div>
 <div style='align-self:end'><button class='btn' onclick='createBiz()'>Create business</button></div></div>
 <div id='cMsg'></div><div id='qrBox'></div>
 </div>
@@ -73,7 +73,7 @@
 <p class='muted' style='margin:0 0 6px'>Creates a staff sign-in for a business. The staff member signs in on the main page with this 4-digit PIN. A PIN can only be used once across Stay.</p>
 <div class='staffRow'>
 <div><label>Business</label><select id='stBiz'></select></div>
-<div><label>Staff name</label><input id='stName' placeholder='e.g. Maria'></div>
+<div><label>Staff name</label><input id='stName' maxlength='60' placeholder='e.g. Maria'></div>
 <div><label>4-digit PIN</label><input id='stPin' placeholder='1234' inputmode='numeric' maxlength='4' autocomplete='off'></div>
 <button class='btn' type='button' id='stAdd'>Add staff</button>
 </div>
@@ -126,6 +126,7 @@ document.addEventListener('click', e => { if(!bellWrap.contains(e.target)) bellW
 visitMenuBtn.onclick = e => { e.stopPropagation(); visitMenu.classList.toggle('open'); };
 visitMenu.onclick = async e => { const b=e.target.closest('button[data-vp]'); if(!b)return; visitPeriod=b.dataset.vp; visitMenu.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); visitLabel.textContent=visitPeriod==='today'?'Visits today':visitPeriod==='month'?'Visits, this month':visitPeriod==='7'?'Visits, 7 days':visitPeriod==='30'?'Visits, 30 days':visitPeriod==='180'?'Visits, 6 months':visitPeriod==='365'?'Visits, 1 year':'Visits, all time'; visitMenu.classList.remove('open'); const r=await sb.rpc('owner_visits_period',{p_code:code,p_period:visitPeriod}); if(!r.error)tToday.textContent=r.data.visits; };
 async function createBiz(){
+  if(!newName.value.trim()){ cMsg.innerHTML = "<div class='banner err'>Enter a business name.</div>"; newName.focus(); return; }
   const {data,error} = await sb.rpc('owner_create_business',{p_code:code,p_name:newName.value.trim()});
   if(error) return cMsg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
   cMsg.innerHTML = `<div class='banner ok'>Created ${esc(data.name)}. Company PIN: <b>${esc(data.pin)}</b></div>`;

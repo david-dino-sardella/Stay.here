@@ -63,3 +63,8 @@ html body .topbar .plusBtn,html body .topbar .bellBtn,html body .topbar .limeBtn
 html body .topbar .rangeBtn{width:auto;height:40px;padding:0 12px;font-size:13px}
 }
 @media screen and (max-width:340px){html body .topbar .chairimg{display:none!important}html body .topbar>div:first-child>.pill{margin-left:-28px}}
+/* Very long names wrap instead of stretching the page. */
+html body{overflow-wrap:anywhere}
+html body :where(.wrap,.wrap *){min-width:0}
+/* Very small phones: card grids become one column. */
+@media screen and (max-width:360px){html body :has(>.glass),html body :has(>.bcard){grid-template-columns:minmax(0,1fr)!important}}

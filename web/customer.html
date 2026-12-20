@@ -92,12 +92,12 @@ function showJoin(){
  head(`Join and earn ${p.reward_name} every ${p.visits_required} visits`);
  const f=jf();
  $('#view').innerHTML=`<form class='panel' id='f' novalidate><div id='ferr'></div>
- <div class='field'><label class='l' for='fn'>First name</label><input class='t' id='fn' autocomplete='given-name' placeholder='First name'></div>
- <div class='field'><label class='l' for='sn'>Surname</label><input class='t' id='sn' autocomplete='family-name' placeholder='Surname'></div>
- ${f.child?`<div class='field'><label class='l' for='cn'>Child name</label><input class='t' id='cn' placeholder='Child name'></div>`:''}
- ${f.email?`<div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>`:''}
+ <div class='field'><label class='l' for='fn'>First name</label><input class='t' id='fn' maxlength='60' autocomplete='given-name' placeholder='First name'></div>
+ <div class='field'><label class='l' for='sn'>Surname</label><input class='t' id='sn' maxlength='60' autocomplete='family-name' placeholder='Surname'></div>
+ ${f.child?`<div class='field'><label class='l' for='cn'>Child name</label><input class='t' id='cn' maxlength='60' placeholder='Child name'></div>`:''}
+ ${f.email?`<div class='field'><label class='l' for='em'>Email</label><input class='t' id='em' maxlength='120' type='email' autocomplete='email' inputmode='email' placeholder='you@email.com'></div>`:''}
  ${f.phone?`<div class='field'><label class='l' for='ph'>Phone</label><div class='phone'><span class='flag' id='phFlag'></span><input class='t' id='ph' type='tel' autocomplete='off' inputmode='tel' placeholder='+44 7...'></div></div>`:''}
- ${f.birthday?`<div class='field'><label class='l' for='bd'>Birthday</label><input class='t' id='bd' type='date'></div>`:''}
+ ${f.birthday?`<div class='field'><label class='l' for='bd'>Birthday</label><input class='t' id='bd' type='date' min='1900-01-01' max='${new Date().toLocaleDateString('en-CA')}'></div>`:''}
  ${f.marketing?`<label class='check'><input type='checkbox' id='co' checked><span>${E(info.card?.consent_text||'Send me offers and news. I can unsubscribe any time.')}</span></label>`:''}
  <label class='check'><input type='checkbox' id='pv' checked><span>I agree to the <a href='#' class='pl' id='pvl'>privacy policy</a> and the <a href='legal.html?doc=terms' class='pl' target='_blank' rel='noopener'>terms and conditions</a>.</span></label>
  <button class='btn' id='jb' type='submit'>Get my card</button></form>
@@ -126,6 +126,7 @@ async function join(e){
  if(isChild&&!$('#cn').value.trim())return er('Please add the child name.');
  if(f.email&&$('#em').value.trim()&&!STAY.emailOk($('#em').value))return er('Please enter a valid email address.');
  if(f.phone&&$('#ph').value.trim()&&!STAY.valid($('#ph')))return er('Please enter a valid phone number, starting with the country code such as +44.');
+ if(f.birthday&&$('#bd').value&&!$('#bd').checkValidity())return er('Please enter a real birthday.');
  if(!$('#pv').checked)return er('Please accept the privacy policy and terms.');
  const b=$('#jb');b.disabled=true;b.innerHTML="<span class='spin'></span>Creating your card";
  const args={p_business_id:biz,p_is_child:isChild,p_first_name:fn,p_surname:sn,p_child_name:isChild?$('#cn').value.trim():'',p_email:f.email?$('#em').value.trim():'',p_phone:f.phone?($('#ph').dataset.full||''):'',p_marketing_consent:f.marketing?$('#co').checked:false,p_birthday:f.birthday?($('#bd').value||null):null};

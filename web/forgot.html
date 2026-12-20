@@ -36,6 +36,6 @@ f.onsubmit = async e => {
   const {error} = await sb.rpc('request_pin_reset_by_name',{p_business_name:biz,p_name:name,p_role:role});
   sendBtn.disabled = false;
   if(error) return msg.innerHTML = `<div class='banner err'>${esc(error.message)}</div>`;
-  f.innerHTML = `<h2>Request sent</h2><p class='muted'>The Stay owner will review it. You will be told here once it is approved.</p>`;
+  f.innerHTML = `<h2>Request sent</h2><p class='muted'>The Stay owner will review it.</p>`;
 };
 </script></body></html>
