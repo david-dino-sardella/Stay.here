@@ -26,6 +26,10 @@
 .two2>.glass{margin:0}
 .qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .qrbox img{width:170px;height:170px;border-radius:12px;background:#fff;padding:8px}
+.qrHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}.qrHead h2{margin:0}
+.qrLink{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:var(--lime);transition:transform .25s var(--pop)}
+.qrLink:hover{transform:scale(1.18) rotate(-6deg)}
+.qrLink svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .chart{width:100%;height:auto;display:block}.chart text{fill:rgba(255,255,255,.7);font-size:11px;font-family:inherit}
 @media (max-width:760px){.two2{grid-template-columns:1fr}}
 </style>
@@ -49,7 +53,7 @@
 </div>
 <div class='two2'>
 <div class='glass'><h2>Visits, last 7 days</h2><div id='weekChart'></div></div>
-<div class='glass'><h2>Join QR</h2><div class='qrbox'><img id='qrImg' alt='Join QR' style='display:none'><div class='muted' id='qrTxt'>Loading...</div></div></div>
+<div class='glass'><div class='qrHead'><h2>Join QR</h2><a class='qrLink' id='joinLink' href='#' target='_blank' rel='noopener' title='Open join page' aria-label='Open join page'><svg viewBox='0 0 24 24'><path d='M9.5 7H8a5 5 0 000 10h1.5'/><path d='M14.5 7H16a5 5 0 010 10h-1.5'/><path d='M8.5 12h7'/></svg></a></div><div class='qrbox'><img id='qrImg' alt='Join QR' style='display:none'><div class='muted' id='qrTxt'>Loading...</div></div></div>
 </div>
 <div class='glass' id='secStaff'>
 <h2>Staff counter</h2>
@@ -125,7 +129,7 @@ async function load(){
   sToday.textContent=data.stats.visits_today; sNew.textContent=data.stats.new_members; sRed.textContent=data.stats.rewards_redeemed; sBday.textContent=data.stats.birthdays;
   const wk=weekSvg(data.week||[]); if(weekChart._html!==wk){weekChart._html=wk;weekChart.innerHTML=wk}
   const join=`https://stay-here.saveaseat.workers.dev/customer.html?biz=${data.business.id}`;
-  qrImg.src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`; qrImg.style.display='block'; qrTxt.textContent='Customers scan this to join.';
+  qrImg.src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(join)}`; qrImg.style.display='block'; qrTxt.textContent='Customers scan this to join.'; joinLink.href=join;
   programInfo.innerHTML = data.program ? `Every <b>${data.program.visits_required}</b> visits earns <b>${esc(data.program.reward_name)}</b>. Birthday reward valid for ${data.program.birthday_reward_days} days.` : 'No loyalty program set up yet.';
   camps.innerHTML=(data.campaigns||[]).map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.status)}</td></tr>`).join('')||`<tr><td colspan='2' class='muted'>No messages yet</td></tr>`;
   renderMembers();
