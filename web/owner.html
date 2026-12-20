@@ -3,7 +3,7 @@
 <meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Owner</title>
 <link rel='stylesheet' href='styles.css'>
-<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script>
+<script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script><script src='skeleton.js'></script>
 <script src='config.js'></script><script src='ui.js'></script>
 <style>
 .bellWrap{position:relative}
@@ -137,15 +137,14 @@ async function load(){
   await sb.rpc('owner_apply_due',{p_code:code});
   const {data,error} = await sb.rpc('owner_overview',{p_code:code});
   if(error){ sessionStorage.removeItem('ownerCode'); location.href='businesses.html'; return; }
-  const yr = await sb.rpc('owner_years',{p_code:code});
+  // independent requests run together, so the page waits for the slowest one, not the sum
+  const [yr,ri,arc,ex,vp] = await Promise.all([
+    sb.rpc('owner_years',{p_code:code}), sb.rpc('owner_reset_info',{p_code:code}), sb.rpc('owner_archive_overview',{p_code:code}),
+    sb.rpc('owner_expenses_list',{p_code:code}), sb.rpc('owner_visits_period',{p_code:code,p_period:visitPeriod})]);
   const years = {}; (yr.data||[]).forEach(y=>{ years[y.id] = y; });
-  const ri = await sb.rpc('owner_reset_info',{p_code:code});
   const who = {}; (ri.data||[]).forEach(x=>{ who[x.id] = x; });
-  const arc = await sb.rpc('owner_archive_overview',{p_code:code});
   const archive = arc.data||{customers:[],notices:[]};
-  const ex = await sb.rpc('owner_expenses_list',{p_code:code});
   const expenses = ex.data||{expenses:[],total:0};
-  const vp = await sb.rpc('owner_visits_period',{p_code:code,p_period:visitPeriod});
   const list = data.businesses||[], reqs = data.requests||[], pend = reqs.filter(r=>r.status==='pending'), resets = data.resets||[], rp = resets.filter(r=>r.status==='pending');
   const n = pend.length + rp.length;
   badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
